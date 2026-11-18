@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.uid == request.auth.uid;
+
+      allow read, update: if request.auth != null
+                          && request.auth.uid == userId;
+
+      allow delete: if request.auth != null
+                    && request.auth.uid == userId;
+    }
+
+    match /items/{itemId} {
+
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.itemType in ['Lost', 'Found']
+        && request.resource.data.status == 'Available'
+        && request.resource.data.itemName is string
+        && request.resource.data.itemName.size() > 0
+        && request.resource.data.itemName.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000
+        && (request.resource.data.get('photoBase64', null) == null
+            || (request.resource.data.photoBase64 is string
+                && request.resource.data.photoBase64.size() < 800000));
+
+      allow update: if request.auth != null && (
+        (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.itemType in ['Lost', 'Found']
+          && request.resource.data.status in ['Available', 'Claimed', 'Returned']
+          && request.resource.data.itemName is string
+          && request.resource.data.itemName.size() > 0
+          && request.resource.data.itemName.size() <= 100
+          && request.resource.data.description.size() <= 1000
+          && (request.resource.data.get('photoBase64', null) == null
+              || (request.resource.data.photoBase64 is string
+                  && request.resource.data.photoBase64.size() < 800000))
+        )
+        ||
+
+        (
+          resource.data.get('claimedBy', null) == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['Claimed', 'Returned']
+        )
+      );
+
+      allow delete: if request.auth != null
+                    && resource.data.userId == request.auth.uid;
+    }
+
+    match /claims/{claimId} {
+
+
+      allow get: if request.auth != null
+        && (resource == null
+            || resource.data.claimantId == request.auth.uid
+            || resource.data.itemOwnerId == request.auth.uid);
+
+      allow list: if request.auth != null
+        && (resource.data.claimantId == request.auth.uid
+            || resource.data.itemOwnerId == request.auth.uid);
+
+      allow create: if request.auth != null
+        && claimId == request.resource.data.itemId + '_' + request.auth.uid
+        && request.resource.data.claimantId == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 500
+        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
+        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.userId
+             == request.resource.data.itemOwnerId
+        && request.resource.data.itemOwnerId != request.auth.uid
+        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.itemType == 'Found'
+        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.status == 'Available';
+
+      allow update: if request.auth != null
+        && resource.data.itemOwnerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['Approved', 'Rejected'];
+
+      allow delete: if request.auth != null
+                    && resource.data.claimantId == request.auth.uid;
+    }
+  }
+}
