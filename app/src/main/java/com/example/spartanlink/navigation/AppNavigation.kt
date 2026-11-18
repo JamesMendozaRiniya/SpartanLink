@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +26,13 @@ import com.example.spartanlink.ui.screens.CreateItemScreen
 import com.example.spartanlink.ui.screens.ItemClaimsScreen
 import com.example.spartanlink.ui.screens.ItemDetailsScreen
 import com.example.spartanlink.ui.screens.ItemListScreen
+import com.example.spartanlink.ui.screens.ChatScreen
+import com.example.spartanlink.ui.screens.LostItemMessagesScreen
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.viewmodel.AuthViewModel
 import com.example.spartanlink.viewmodel.ClaimViewModel
 import com.example.spartanlink.viewmodel.ItemViewModel
+import com.example.spartanlink.viewmodel.ChatViewModel
 import com.example.spartanlink.ui.components.LocalIsOnline
 import com.example.spartanlink.util.ConnectivityObserver
 
@@ -37,13 +41,18 @@ fun AppNavigation(
     initialResetCode: String? = null
 ) {
     val navController = rememberNavController()
+
     val authViewModel: AuthViewModel = viewModel()
     val itemViewModel: ItemViewModel = viewModel()
     val claimViewModel: ClaimViewModel = viewModel()
+    val chatViewModel: ChatViewModel = viewModel()
+
     val context = LocalContext.current
     val auth = FirebaseAuth.getInstance()
-    val isOnline by remember { ConnectivityObserver(context).observe() }
-        .collectAsState(initial = true)
+
+    val isOnline by remember {
+        ConnectivityObserver(context).observe()
+    }.collectAsState(initial = true)
 
     val startDestination = remember(initialResetCode) {
         when {
@@ -58,6 +67,7 @@ fun AppNavigation(
             navController = navController,
             startDestination = startDestination
         ) {
+
             composable("welcome") {
                 WelcomeScreen(
                     onGetStarted = {
@@ -86,7 +96,6 @@ fun AppNavigation(
                 )
             }
 
-
             composable("forgotPassword") {
                 ForgotPasswordScreen(
                     initialResetCode = null,
@@ -97,7 +106,6 @@ fun AppNavigation(
                     }
                 )
             }
-
 
             composable("resetPassword") {
                 ForgotPasswordScreen(
@@ -141,6 +149,7 @@ fun AppNavigation(
                                 if (success) {
                                     itemViewModel.clear()
                                     claimViewModel.clear()
+                                    chatViewModel.clearMessages()
 
                                     navController.navigate("welcome") {
                                         popUpTo(navController.graph.id) {
@@ -177,18 +186,30 @@ fun AppNavigation(
                         isLoading = itemViewModel.isLoading,
                         loadError = itemViewModel.loadError,
                         filters = itemViewModel.filters,
-                        onFiltersChange = { itemViewModel.updateFilters(it) },
+                        onFiltersChange = {
+                            itemViewModel.updateFilters(it)
+                        },
                         onItemClick = { item ->
-                            navController.navigate("itemDetails/${item.itemId}")
+                            navController.navigate(
+                                "itemDetails/${item.itemId}"
+                            )
                         },
-                        onCreateClick = { navController.navigate("createItem") },
-                        onRetry = { itemViewModel.retry() },
-                        // Temporary entry point to Settings until Member 1's main navigation exists.
+                        onCreateClick = {
+                            navController.navigate("createItem")
+                        },
+                        onRetry = {
+                            itemViewModel.retry()
+                        },
                         onSettingsClick = {
-                            navController.navigate("settings") { launchSingleTop = true }
+                            navController.navigate("settings") {
+                                launchSingleTop = true
+                            }
                         },
-                        snackbarMessage = itemViewModel.errorMessage ?: itemViewModel.successMessage,
-                        onSnackbarShown = { itemViewModel.clearMessages() }
+                        snackbarMessage = itemViewModel.errorMessage
+                            ?: itemViewModel.successMessage,
+                        onSnackbarShown = {
+                            itemViewModel.clearMessages()
+                        }
                     )
                 }
             }
@@ -198,46 +219,75 @@ fun AppNavigation(
                     CreateItemScreen(
                         userId = itemViewModel.currentUserId,
                         userName = itemViewModel.currentUserName,
-                        onSubmit = { item -> itemViewModel.createItem(item) },
+                        onSubmit = { item ->
+                            itemViewModel.createItem(item)
+                        },
                         onViewItem = { itemId ->
-                            navController.navigate("itemDetails/$itemId") {
-                                popUpTo("createItem") { inclusive = true }
+                            navController.navigate(
+                                "itemDetails/$itemId"
+                            ) {
+                                popUpTo("createItem") {
+                                    inclusive = true
+                                }
                             }
                         },
-                        onBack = { navController.popBackStack() },
+                        onBack = {
+                            navController.popBackStack()
+                        },
                         snackbarMessage = itemViewModel.errorMessage,
-                        onSnackbarShown = { itemViewModel.clearMessages() }
+                        onSnackbarShown = {
+                            itemViewModel.clearMessages()
+                        }
                     )
                 }
             }
 
             composable(
                 route = "editItem/{itemId}",
-                arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("itemId") {
+                        type = NavType.StringType
+                    }
+                )
             ) { entry ->
-                val itemId = entry.arguments?.getString("itemId").orEmpty()
+
+                val itemId = entry.arguments
+                    ?.getString("itemId").orEmpty()
+
                 val item = itemViewModel.findItem(itemId)
 
                 RequireLogin(authViewModel, navController) {
-                    LaunchedEffect(Unit) { itemViewModel.startObserving() }
+                    LaunchedEffect(Unit) {
+                        itemViewModel.startObserving()
+                    }
 
                     if (item == null) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = SpartanRed)
+                            CircularProgressIndicator(
+                                color = SpartanRed
+                            )
                         }
                     } else {
                         CreateItemScreen(
                             userId = itemViewModel.currentUserId,
                             userName = itemViewModel.currentUserName,
                             initialItem = item,
-                            onSubmit = { edited -> itemViewModel.updateItem(edited) },
-                            onViewItem = { navController.popBackStack() },
-                            onBack = { navController.popBackStack() },
+                            onSubmit = { edited ->
+                                itemViewModel.updateItem(edited)
+                            },
+                            onViewItem = {
+                                navController.popBackStack()
+                            },
+                            onBack = {
+                                navController.popBackStack()
+                            },
                             snackbarMessage = itemViewModel.errorMessage,
-                            onSnackbarShown = { itemViewModel.clearMessages() }
+                            onSnackbarShown = {
+                                itemViewModel.clearMessages()
+                            }
                         )
                     }
                 }
@@ -245,10 +295,20 @@ fun AppNavigation(
 
             composable(
                 route = "itemDetails/{itemId}",
-                arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("itemId") {
+                        type = NavType.StringType
+                    }
+                )
             ) { entry ->
-                val itemId = entry.arguments?.getString("itemId").orEmpty()
+
+                val itemId = entry.arguments
+                    ?.getString("itemId").orEmpty()
+
                 val item = itemViewModel.findItem(itemId)
+
+                val myClaim = claimViewModel.myClaim
+                    ?.takeIf { it.itemId == itemId }
 
                 RequireLogin(authViewModel, navController) {
                     LaunchedEffect(itemId) {
@@ -261,8 +321,12 @@ fun AppNavigation(
                         item = item,
                         isLoading = itemViewModel.isLoading,
                         currentUserId = itemViewModel.currentUserId,
-                        myClaim = claimViewModel.myClaim?.takeIf { it.itemId == itemId },
-                        onBack = { navController.popBackStack() },
+                        myClaim = myClaim,
+
+                        onBack = {
+                            navController.popBackStack()
+                        },
+
                         onSubmitClaim = { description, contact ->
                             if (item != null) {
                                 claimViewModel.submitClaim(
@@ -274,19 +338,82 @@ fun AppNavigation(
                             }
                         },
 
+                        // Open the correct conversation based on item type
+                        // and whether the current user owns the item.
                         onOpenMessages = {
-                            Toast.makeText(context, "Messaging is coming soon.", Toast.LENGTH_SHORT).show()
+                            if (item != null) {
+                                when (item.itemType) {
+
+                                    "Lost" -> {
+                                        if (
+                                            item.userId ==
+                                            itemViewModel.currentUserId
+                                        ) {
+                                            // Owner: open the list of conversations.
+                                            navController.navigate(
+                                                "lostItemMessages/${item.itemId}"
+                                            )
+                                        } else {
+                                            // Other user: contact the owner.
+                                            chatViewModel.openLostChat(
+                                                item = item
+                                            ) { chatId ->
+                                                navController.navigate(
+                                                    "chat/$chatId"
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    "Found" -> {
+                                        if (myClaim != null) {
+                                            chatViewModel.openClaimChat(
+                                                claim = myClaim,
+                                                finderName = item.userName
+                                            ) { chatId ->
+                                                navController.navigate(
+                                                    "chat/$chatId"
+                                                )
+                                            }
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "No claim conversation is available yet.",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+
+                                    else -> {
+                                        Toast.makeText(
+                                            context,
+                                            "Messaging is not available for this item.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
                         },
-                        onViewClaims = { navController.navigate("itemClaims/$itemId") },
-                        onEdit = { navController.navigate("editItem/$itemId") },
+
+                        onViewClaims = {
+                            navController.navigate("itemClaims/$itemId")
+                        },
+
+                        onEdit = {
+                            navController.navigate("editItem/$itemId")
+                        },
+
                         onDelete = {
                             itemViewModel.deleteItem(itemId)
                             navController.popBackStack()
                         },
-                        snackbarMessage = claimViewModel.errorMessage
-                            ?: claimViewModel.successMessage
-                            ?: itemViewModel.errorMessage,
+
+                        snackbarMessage = chatViewModel.errorMessage
+                            ?: claimViewModel.errorMessage
+                            ?: claimViewModel.successMessage,
+
                         onSnackbarShown = {
+                            chatViewModel.clearError()
                             claimViewModel.clearMessages()
                             itemViewModel.clearMessages()
                         }
@@ -294,11 +421,80 @@ fun AppNavigation(
                 }
             }
 
+            // Owner's Lost-item conversation list.
+            composable(
+                route = "lostItemMessages/{itemId}",
+                arguments = listOf(
+                    navArgument("itemId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { entry ->
+
+                val itemId = entry.arguments
+                    ?.getString("itemId").orEmpty()
+
+                val item = itemViewModel.findItem(itemId)
+
+                RequireLogin(authViewModel, navController) {
+                    LaunchedEffect(itemId) {
+                        itemViewModel.startObserving()
+                        chatViewModel.observeChats()
+                    }
+
+                    if (item == null) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = SpartanRed
+                            )
+                        }
+                    } else if (
+                        item.userId != chatViewModel.currentUserId
+                    ) {
+                        LaunchedEffect(itemId) {
+                            Toast.makeText(
+                                context,
+                                "You are not the owner of this item.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            navController.popBackStack()
+                        }
+                    } else {
+                        LostItemMessagesScreen(
+                            itemName = item.itemName,
+                            chats = chatViewModel.chats.filter {
+                                it.itemId == itemId &&
+                                        it.chatType == "Lost"
+                            },
+                            currentUserId = chatViewModel.currentUserId,
+                            isLoading = chatViewModel.isLoading,
+                            onBack = {
+                                navController.popBackStack()
+                            },
+                            onChatClick = { chatId ->
+                                navController.navigate("chat/$chatId")
+                            }
+                        )
+                    }
+                }
+            }
+
             composable(
                 route = "itemClaims/{itemId}",
-                arguments = listOf(navArgument("itemId") { type = NavType.StringType })
+                arguments = listOf(
+                    navArgument("itemId") {
+                        type = NavType.StringType
+                    }
+                )
             ) { entry ->
-                val itemId = entry.arguments?.getString("itemId").orEmpty()
+
+                val itemId = entry.arguments
+                    ?.getString("itemId").orEmpty()
+
+                val item = itemViewModel.findItem(itemId)
 
                 RequireLogin(authViewModel, navController) {
                     LaunchedEffect(itemId) {
@@ -307,23 +503,113 @@ fun AppNavigation(
                     }
 
                     ItemClaimsScreen(
-                        item = itemViewModel.findItem(itemId),
-                        claims = if (claimViewModel.itemClaimsFor == itemId) {
+                        item = item,
+
+                        claims = if (
+                            claimViewModel.itemClaimsFor == itemId
+                        ) {
                             claimViewModel.itemClaims
                         } else {
                             emptyList()
                         },
+
                         isLoading = claimViewModel.isLoadingClaims,
-                        onBack = { navController.popBackStack() },
-                        onApprove = { claim -> claimViewModel.approveClaim(claim) },
-                        onReject = { claim -> claimViewModel.rejectClaim(claim) },
-                        // TODO(Member 3): open the chat with this claimant.
-                        onMessageClaimant = {
-                            Toast.makeText(context, "Messaging is coming soon.", Toast.LENGTH_SHORT).show()
+
+                        onBack = {
+                            navController.popBackStack()
                         },
-                        snackbarMessage = claimViewModel.errorMessage ?: claimViewModel.successMessage,
-                        onSnackbarShown = { claimViewModel.clearMessages() }
+
+                        onApprove = { claim ->
+                            claimViewModel.approveClaim(claim)
+                        },
+
+                        onReject = { claim ->
+                            claimViewModel.rejectClaim(claim)
+                        },
+
+                        onMessageClaimant = { claim ->
+                            chatViewModel.openClaimChat(
+                                claim = claim,
+                                finderName = item?.userName
+                                    ?: itemViewModel.currentUserName
+                            ) { chatId ->
+                                navController.navigate("chat/$chatId")
+                            }
+                        },
+
+                        snackbarMessage = claimViewModel.errorMessage
+                            ?: claimViewModel.successMessage,
+
+                        onSnackbarShown = {
+                            claimViewModel.clearMessages()
+                        }
                     )
+                }
+            }
+
+            // Individual chat conversation screen.
+            composable(
+                route = "chat/{chatId}",
+                arguments = listOf(
+                    navArgument("chatId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { entry ->
+
+                val chatId = entry.arguments
+                    ?.getString("chatId").orEmpty()
+
+                LaunchedEffect(chatId) {
+                    chatViewModel.loadChat(chatId)
+                }
+
+                val activeChat = chatViewModel.activeChat
+                    ?.takeIf { it.chatId == chatId }
+
+                RequireLogin(authViewModel, navController) {
+                    if (activeChat != null) {
+                        ChatScreen(
+                            chat = activeChat,
+                            messages = chatViewModel.messages,
+                            currentUserId = chatViewModel.currentUserId,
+                            isLoading = chatViewModel.isLoading,
+                            isSending = chatViewModel.isSending,
+
+                            onBack = {
+                                chatViewModel.clearMessages()
+                                navController.popBackStack()
+                            },
+
+                            onSendMessage = { message ->
+                                chatViewModel.sendMessage(message)
+                            },
+
+                            onStartHandover = {
+                                Toast.makeText(
+                                    context,
+                                    "Handover confirmation is coming soon.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (chatViewModel.isLoading) {
+                                CircularProgressIndicator(
+                                    color = SpartanRed
+                                )
+                            } else {
+                                Text(
+                                    chatViewModel.errorMessage
+                                        ?: "Conversation not found."
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -341,7 +627,9 @@ private fun RequireLogin(
     } else {
         LaunchedEffect(Unit) {
             navController.navigate("welcome") {
-                popUpTo(navController.graph.id) { inclusive = true }
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
                 launchSingleTop = true
             }
         }

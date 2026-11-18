@@ -69,7 +69,9 @@ class ClaimViewModel(
 
         myClaimJob = viewModelScope.launch {
             repository.observeClaim(ClaimRepository.claimId(itemId, uid))
-                .catch {  }
+                .catch { e ->
+                    errorMessage = e.message ?: "Failed to load your claim."
+                }
                 .collect { latest -> myClaim = latest }
         }
     }

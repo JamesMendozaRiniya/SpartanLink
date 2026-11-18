@@ -164,14 +164,15 @@ fun ItemDetailsScreen(
                     }
                 } else if (item.itemType == Item.FOUND) {
                     when {
-                        myClaim?.status == Claim.APPROVED -> SpartanButton(
+                        myClaim?.status == Claim.APPROVED ||
+                                myClaim?.status == Claim.PENDING -> SpartanButton(
                             text = "Message Finder",
                             onClick = onOpenMessages,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        myClaim != null -> SpartanButton(
-                            text = "Claim Submitted",
+                        myClaim?.status == Claim.REJECTED -> SpartanButton(
+                            text = "Claim Rejected",
                             onClick = {},
                             enabled = false,
                             modifier = Modifier.fillMaxWidth()
@@ -341,7 +342,9 @@ fun ItemDetailsScreen(
             onDismissRequest = { showDeleteDialog = false },
             containerColor = Color.White,
             title = { Text("Delete this report?", fontWeight = FontWeight.Bold) },
-            text = { Text("This removes \"${item.itemName}\" for everyone. It can't be undone.") },
+            text = {
+                Text("This removes \"${item.itemName}\" for everyone. It can't be undone.")
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
