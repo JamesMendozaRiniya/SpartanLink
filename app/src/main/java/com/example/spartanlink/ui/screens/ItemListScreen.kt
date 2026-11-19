@@ -1,4 +1,5 @@
 package com.example.spartanlink.ui.screens
+
 import com.example.spartanlink.ui.components.ConnectionBanner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -87,7 +89,8 @@ fun ItemListScreen(
     onRetry: () -> Unit,
     onSettingsClick: (() -> Unit)? = null,
     snackbarMessage: String? = null,
-    onSnackbarShown: () -> Unit = {}
+    onSnackbarShown: () -> Unit = {},
+    onReturnedHistoryClick: () -> Unit = {}
 ) {
     var showFilterSheet by remember { mutableStateOf(false) }
     val snackbarHostState = rememberMessageHost(snackbarMessage, onSnackbarShown)
@@ -148,6 +151,53 @@ fun ItemListScreen(
             }
 
             ConnectionBanner()
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                onClick = onReturnedHistoryClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, BorderGray)
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = 14.dp,
+                        vertical = 12.dp
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = SpartanRed,
+                        modifier = Modifier.size(22.dp)
+                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Returned Items History",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = SpartanNavy
+                        )
+
+                        Text(
+                            text = "View successfully returned items",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedText
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Open returned items history",
+                        tint = MutedText
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 

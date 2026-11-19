@@ -28,6 +28,7 @@ import com.example.spartanlink.ui.screens.ItemDetailsScreen
 import com.example.spartanlink.ui.screens.ItemListScreen
 import com.example.spartanlink.ui.screens.ChatScreen
 import com.example.spartanlink.ui.screens.LostItemMessagesScreen
+import com.example.spartanlink.ui.screens.ReturnedItemsScreen
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.viewmodel.AuthViewModel
 import com.example.spartanlink.viewmodel.ClaimViewModel
@@ -172,6 +173,7 @@ fun AppNavigation(
                 }
             }
 
+            // Main dashboard
             composable("items") {
                 RequireLogin(authViewModel, navController) {
                     LaunchedEffect(Unit) {
@@ -205,6 +207,9 @@ fun AppNavigation(
                                 launchSingleTop = true
                             }
                         },
+                        onReturnedHistoryClick = {
+                            navController.navigate("returnedItemsHistory")
+                        },
                         snackbarMessage = itemViewModel.errorMessage
                             ?: itemViewModel.successMessage,
                         onSnackbarShown = {
@@ -214,6 +219,29 @@ fun AppNavigation(
                 }
             }
 
+            // Returned Items History
+            composable("returnedItemsHistory") {
+                RequireLogin(authViewModel, navController) {
+                    LaunchedEffect(Unit) {
+                        itemViewModel.startObserving()
+                        chatViewModel.observeChats()
+                    }
+
+                    ReturnedItemsScreen(
+                        items = itemViewModel.items,
+                        completedChats = chatViewModel.chats,
+                        isLoading = chatViewModel.isLoading,
+                        onBack = {
+                            navController.popBackStack()
+                        },
+                        onChatClick = { chatId ->
+                            navController.navigate("chat/$chatId")
+                        }
+                    )
+                }
+            }
+
+            // Create item
             composable("createItem") {
                 RequireLogin(authViewModel, navController) {
                     CreateItemScreen(
@@ -242,6 +270,7 @@ fun AppNavigation(
                 }
             }
 
+            // Edit item
             composable(
                 route = "editItem/{itemId}",
                 arguments = listOf(
@@ -293,6 +322,7 @@ fun AppNavigation(
                 }
             }
 
+            // Item details
             composable(
                 route = "itemDetails/{itemId}",
                 arguments = listOf(
@@ -338,23 +368,18 @@ fun AppNavigation(
                             }
                         },
 
-                        // Open the correct conversation based on item type
-                        // and whether the current user owns the item.
                         onOpenMessages = {
                             if (item != null) {
                                 when (item.itemType) {
-
                                     "Lost" -> {
                                         if (
                                             item.userId ==
                                             itemViewModel.currentUserId
                                         ) {
-                                            // Owner: open the list of conversations.
                                             navController.navigate(
                                                 "lostItemMessages/${item.itemId}"
                                             )
                                         } else {
-                                            // Other user: contact the owner.
                                             chatViewModel.openLostChat(
                                                 item = item
                                             ) { chatId ->
@@ -421,7 +446,7 @@ fun AppNavigation(
                 }
             }
 
-            // Owner's Lost-item conversation list.
+            // Owner's Lost-item conversation list
             composable(
                 route = "lostItemMessages/{itemId}",
                 arguments = listOf(
@@ -482,6 +507,7 @@ fun AppNavigation(
                 }
             }
 
+            // Item claims
             composable(
                 route = "itemClaims/{itemId}",
                 arguments = listOf(
@@ -547,7 +573,7 @@ fun AppNavigation(
                 }
             }
 
-            // Individual chat conversation screen.
+            // Individual chat conversation
             composable(
                 route = "chat/{chatId}",
                 arguments = listOf(
@@ -562,6 +588,7 @@ fun AppNavigation(
 
                 LaunchedEffect(chatId) {
                     chatViewModel.loadChat(chatId)
+                    chatViewModel.observeChats()
                 }
 
                 val activeChat = chatViewModel.activeChat
@@ -575,22 +602,32 @@ fun AppNavigation(
                             currentUserId = chatViewModel.currentUserId,
                             isLoading = chatViewModel.isLoading,
                             isSending = chatViewModel.isSending,
-
+                            isConfirmingHandover =
+                                chatViewModel.isConfirmingHandover,
+                            handoverMessage =
+                                chatViewModel.handoverMessage,
                             onBack = {
                                 chatViewModel.clearMessages()
                                 navController.popBackStack()
                             },
-
                             onSendMessage = { message ->
                                 chatViewModel.sendMessage(message)
                             },
+                            onStartHandover = {},
+                            onConfirmHandover = {
+                                chatViewModel.confirmHandover { completed ->
+                                    val message = if (completed) {
+                                        "Handover completed! Item marked as returned."
+                                    } else {
+                                        "Your confirmation was recorded. Waiting for the other participant."
+                                    }
 
-                            onStartHandover = {
-                                Toast.makeText(
-                                    context,
-                                    "Handover confirmation is coming soon.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                    Toast.makeText(
+                                        context,
+                                        message,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                             }
                         )
                     } else {

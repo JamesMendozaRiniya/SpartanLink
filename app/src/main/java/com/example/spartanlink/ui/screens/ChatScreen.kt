@@ -1,6 +1,6 @@
 package com.example.spartanlink.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.spartanlink.data.model.Chat
 import com.example.spartanlink.data.model.Message
 import com.example.spartanlink.ui.components.ScreenTitleBar
@@ -55,9 +57,15 @@ fun ChatScreen(
     isSending: Boolean,
     onBack: () -> Unit,
     onSendMessage: (String) -> Unit,
-    onStartHandover: () -> Unit
+    onStartHandover: () -> Unit,
+    isConfirmingHandover: Boolean = false,
+    handoverMessage: String? = null,
+    onConfirmHandover: () -> Unit = onStartHandover
 ) {
     var messageText by remember { mutableStateOf("") }
+    var showHandoverSheet by remember { mutableStateOf(false) }
+    var showCompletionDialog by remember { mutableStateOf(false) }
+
     val listState = rememberLazyListState()
 
     val otherPersonName = if (currentUserId == chat.finderId) {
@@ -66,9 +74,29 @@ fun ChatScreen(
         chat.finderName
     }
 
+    val isFinder = currentUserId == chat.finderId
+
+    val hasCurrentUserConfirmed = if (isFinder) {
+        chat.finderConfirmed
+    } else {
+        chat.ownerConfirmed
+    }
+
+    val isHandoverCompleted =
+        chat.handoverStatus == Chat.HANDOVER_COMPLETED
+
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    // Show the success popup only when the handover completes
+    // while the handover panel is open.
+    LaunchedEffect(isHandoverCompleted, showHandoverSheet) {
+        if (isHandoverCompleted && showHandoverSheet) {
+            showHandoverSheet = false
+            showCompletionDialog = true
         }
     }
 
@@ -93,13 +121,10 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    BorderGray
-                )
+                border = BorderStroke(1.dp, BorderGray)
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(12.dp)
                 ) {
                     Text(
                         text = "About this item",
@@ -116,24 +141,7 @@ fun ChatScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Start handover
-            Button(
-                onClick = onStartHandover,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SpartanRed
-                ),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    text = "Start Handover",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Conversation messages
             when {
@@ -200,10 +208,7 @@ fun ChatScreen(
                                     border = if (isMine) {
                                         null
                                     } else {
-                                        androidx.compose.foundation.BorderStroke(
-                                            1.dp,
-                                            BorderGray
-                                        )
+                                        BorderStroke(1.dp, BorderGray)
                                     }
                                 ) {
                                     Column(
@@ -246,6 +251,42 @@ fun ChatScreen(
             }
 
             Spacer(modifier = Modifier.height(10.dp))
+
+            // Start Handover button above the message input
+            if (!isHandoverCompleted) {
+                Button(
+                    onClick = {
+                        onStartHandover()
+                        showHandoverSheet = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = SpartanRed
+                    ),
+                    border = BorderStroke(1.dp, SpartanRed)
+                ) {
+                    Text(
+                        text = "Start Handover with $otherPersonName",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            } else {
+                Text(
+                    text = "Handover completed • Item returned",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    color = Color(0xFF168A45),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
 
             // Message input and send button
             Row(
@@ -299,6 +340,319 @@ fun ChatScreen(
                         )
                     } else {
                         Text("Send")
+                    }
+                }
+            }
+        }
+    }
+
+    // Handover bottom sheet
+    if (showHandoverSheet && !isHandoverCompleted) {
+        Dialog(
+            onDismissRequest = {
+                showHandoverSheet = false
+            },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false
+            )
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    shape = RoundedCornerShape(
+                        topStart = 24.dp,
+                        topEnd = 24.dp
+                    ),
+                    color = Color.White
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Handover",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = SpartanNavy
+                            )
+
+                            Button(
+                                onClick = {
+                                    showHandoverSheet = false
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = SpartanNavy
+                                )
+                            ) {
+                                Text("✕")
+                            }
+                        }
+
+                        // Item details
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, BorderGray)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp)
+                            ) {
+                                Text(
+                                    text = chat.itemName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SpartanNavy
+                                )
+
+                                Text(
+                                    text = if (chat.chatType == Chat.CLAIM_CHAT) {
+                                        "Found item"
+                                    } else {
+                                        "Lost item"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF168A45)
+                                )
+                            }
+                        }
+
+                        // Finder status
+                        HandoverParticipantRow(
+                            role = if (isFinder) "Finder (You)" else "Finder",
+                            name = chat.finderName,
+                            isConfirmed = chat.finderConfirmed
+                        )
+
+                        // Owner status
+                        HandoverParticipantRow(
+                            role = if (!isFinder) "Owner (You)" else "Owner",
+                            name = chat.ownerName,
+                            isConfirmed = chat.ownerConfirmed
+                        )
+
+                        Text(
+                            text = if (hasCurrentUserConfirmed) {
+                                "You confirmed. Waiting for the other participant to confirm."
+                            } else {
+                                "Both of you must confirm. The item is marked Returned once both confirm."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MutedText,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        if (!handoverMessage.isNullOrBlank()) {
+                            Text(
+                                text = handoverMessage,
+                                color = SpartanNavy,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Button(
+                            onClick = onConfirmHandover,
+                            enabled = !hasCurrentUserConfirmed &&
+                                    !isConfirmingHandover &&
+                                    currentUserId != null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SpartanRed,
+                                disabledContainerColor = Color(0xFFD6DCE5),
+                                disabledContentColor = SpartanNavy
+                            )
+                        ) {
+                            if (isConfirmingHandover) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text(
+                                    text = if (hasCurrentUserConfirmed) {
+                                        "You confirmed"
+                                    } else {
+                                        "Confirm Handover"
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Completion success popup
+    if (showCompletionDialog) {
+        Dialog(
+            onDismissRequest = {
+                showCompletionDialog = false
+            }
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFF159B50)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "✓",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Item returned!",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF168A45)
+                    )
+
+                    Text(
+                        text = "Both of you confirmed the handover.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MutedText
+                    )
+
+                    Button(
+                        onClick = {
+                            showCompletionDialog = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SpartanRed
+                        )
+                    ) {
+                        Text(
+                            text = "Done",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HandoverParticipantRow(
+    role: String,
+    name: String,
+    isConfirmed: Boolean
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, BorderGray)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFE6EAF2)
+            ) {}
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = role,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MutedText
+                )
+
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SpartanNavy
+                )
+
+                Text(
+                    text = if (isConfirmed) "Confirmed" else "Not yet confirmed",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isConfirmed) {
+                        Color(0xFF168A45)
+                    } else {
+                        Color(0xFFB7791F)
+                    }
+                )
+            }
+
+            Surface(
+                modifier = Modifier.size(26.dp),
+                shape = RoundedCornerShape(50),
+                color = if (isConfirmed) {
+                    Color(0xFF159B50)
+                } else {
+                    Color.White
+                },
+                border = if (isConfirmed) {
+                    null
+                } else {
+                    BorderStroke(1.5.dp, Color(0xFFB8C4D8))
+                }
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isConfirmed) {
+                        Text(
+                            text = "✓",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

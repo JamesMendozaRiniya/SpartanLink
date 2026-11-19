@@ -40,7 +40,13 @@ class ChatViewModel(
     var isSending by mutableStateOf(false)
         private set
 
+    var isConfirmingHandover by mutableStateOf(false)
+        private set
+
     var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    var handoverMessage by mutableStateOf<String?>(null)
         private set
 
     private var chatsJob: Job? = null
@@ -73,6 +79,14 @@ class ChatViewModel(
                 .collect { result ->
                     chats = result
                     isLoading = false
+
+                    // Keep the active conversation updated in real time.
+                    val currentChatId = activeChatId
+                    if (currentChatId != null) {
+                        activeChat = result.firstOrNull {
+                            it.chatId == currentChatId
+                        } ?: activeChat
+                    }
                 }
         }
     }
@@ -95,6 +109,7 @@ class ChatViewModel(
                     errorMessage = "Conversation not found."
                 } else {
                     activeChat = chat
+                    activeChatId = chatId
                     observeMessages(chatId)
                 }
             } catch (e: Exception) {
@@ -150,7 +165,8 @@ class ChatViewModel(
 
                 onSuccess(chatId)
             } catch (e: Exception) {
-                errorMessage = e.message ?: "Failed to open conversation."
+                errorMessage = e.message
+                    ?: "Failed to open conversation."
 
                 android.util.Log.e(
                     "ChatViewModel",
@@ -216,9 +232,58 @@ class ChatViewModel(
         }
     }
 
+    // Confirm handover for the currently logged-in participant.
+    fun confirmHandover(
+        onSuccess: (Boolean) -> Unit = {}
+    ) {
+        val chatId = activeChatId ?: return
+
+        if (isConfirmingHandover) return
+
+        viewModelScope.launch {
+            isConfirmingHandover = true
+            errorMessage = null
+            handoverMessage = null
+
+            try {
+                val isCompleted = repository.confirmHandover(chatId)
+
+                handoverMessage = if (isCompleted) {
+                    "Handover completed! The item has been marked as returned."
+                } else {
+                    "Your confirmation has been recorded. Waiting for the other participant."
+                }
+
+                // Refresh the active conversation after confirmation.
+                activeChat = repository.getChat(chatId)
+
+                onSuccess(isCompleted)
+
+            } catch (e: Exception) {
+                errorMessage = friendlyFirestoreMessage(
+                    e,
+                    "Failed to confirm handover."
+                )
+
+                android.util.Log.e(
+                    "ChatViewModel",
+                    "Handover confirmation failed",
+                    e
+                )
+            } finally {
+                isConfirmingHandover = false
+            }
+        }
+    }
+
     // Clear chat error message.
     fun clearError() {
         errorMessage = null
+    }
+
+    // Clear handover feedback message.
+    fun clearHandoverMessage() {
+        handoverMessage = null
     }
 
     // Stop observing the current conversation.
@@ -230,6 +295,7 @@ class ChatViewModel(
         activeChat = null
         activeChatId = null
         errorMessage = null
+        handoverMessage = null
     }
 
     override fun onCleared() {
