@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -19,22 +20,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.ActionCodeSettings
 import com.google.firebase.auth.FirebaseAuth
 
 private val ForgotRed = Color(0xFFC8102E)
-private val ForgotNavy = Color(0xFF17243B)
-private val ForgotBackground = Color(0xFFF6F7FC)
-private val ForgotGray = Color(0xFF777777)
+private val ForgotGreen = Color(0xFF2E7D32)
 
 @Composable
 fun ForgotPasswordScreen(
     initialResetCode: String? = null,
     onBackToLogin: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     var email by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -83,21 +84,19 @@ fun ForgotPasswordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ForgotBackground)
+            .background(colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-
         Spacer(modifier = Modifier.height(24.dp))
-
 
         Text(
             text = "SPARTANLINK",
             fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = ForgotRed,
+            color = colorScheme.primary,
             letterSpacing = 3.sp
         )
 
@@ -106,7 +105,7 @@ fun ForgotPasswordScreen(
         Icon(
             imageVector = Icons.Default.Lock,
             contentDescription = null,
-            tint = ForgotRed,
+            tint = colorScheme.primary,
             modifier = Modifier.size(48.dp)
         )
 
@@ -120,7 +119,7 @@ fun ForgotPasswordScreen(
             },
             fontSize = 27.sp,
             fontWeight = FontWeight.Bold,
-            color = ForgotNavy
+            color = colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -132,18 +131,17 @@ fun ForgotPasswordScreen(
                 "Don't worry! Enter your registered email address and we'll send you a reset link."
             },
             fontSize = 14.sp,
-            color = ForgotGray,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            color = colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(28.dp))
-
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 5.dp
@@ -155,10 +153,7 @@ fun ForgotPasswordScreen(
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 if (!isResetMode) {
-
-
                     ForgotFieldLabel("Email Address")
 
                     OutlinedTextField(
@@ -170,13 +165,16 @@ fun ForgotPasswordScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Enter your email address")
+                            Text(
+                                "Enter your email address",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Email,
                                 contentDescription = null,
-                                tint = ForgotNavy
+                                tint = colorScheme.primary
                             )
                         },
                         singleLine = true,
@@ -186,10 +184,7 @@ fun ForgotPasswordScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = forgotFieldColors()
                     )
-
                 } else if (isCodeValid) {
-
-
                     ForgotFieldLabel("Registered Email")
 
                     OutlinedTextField(
@@ -202,19 +197,19 @@ fun ForgotPasswordScreen(
                             Icon(
                                 imageVector = Icons.Default.Email,
                                 contentDescription = null,
-                                tint = ForgotNavy
+                                tint = colorScheme.onSurfaceVariant
                             )
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            disabledTextColor = ForgotNavy,
-                            disabledLabelColor = ForgotNavy,
-                            disabledBorderColor = Color.LightGray
+                            disabledTextColor = colorScheme.onSurface,
+                            disabledLabelColor = colorScheme.onSurfaceVariant,
+                            disabledBorderColor = colorScheme.outline,
+                            disabledContainerColor = colorScheme.surface
                         )
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
-
 
                     ForgotFieldLabel("New Password")
 
@@ -227,13 +222,16 @@ fun ForgotPasswordScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Enter new password")
+                            Text(
+                                "Enter new password",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = ForgotNavy
+                                tint = colorScheme.primary
                             )
                         },
                         trailingIcon = {
@@ -249,7 +247,7 @@ fun ForgotPasswordScreen(
                                         Icons.Default.Visibility
                                     },
                                     contentDescription = "Toggle password visibility",
-                                    tint = ForgotNavy
+                                    tint = colorScheme.primary
                                 )
                             }
                         },
@@ -268,7 +266,6 @@ fun ForgotPasswordScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-
                     ForgotFieldLabel("Confirm New Password")
 
                     OutlinedTextField(
@@ -280,20 +277,22 @@ fun ForgotPasswordScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Confirm your new password")
+                            Text(
+                                "Confirm your new password",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = ForgotNavy
+                                tint = colorScheme.primary
                             )
                         },
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    confirmPasswordVisible =
-                                        !confirmPasswordVisible
+                                    confirmPasswordVisible = !confirmPasswordVisible
                                 }
                             ) {
                                 Icon(
@@ -303,7 +302,7 @@ fun ForgotPasswordScreen(
                                         Icons.Default.Visibility
                                     },
                                     contentDescription = "Toggle confirm password visibility",
-                                    tint = ForgotNavy
+                                    tint = colorScheme.primary
                                 )
                             }
                         },
@@ -325,11 +324,10 @@ fun ForgotPasswordScreen(
                     Text(
                         text = "Password must contain at least 6 characters.",
                         fontSize = 12.sp,
-                        color = ForgotGray,
+                        color = colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-
 
                 if (message.isNotBlank()) {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -338,9 +336,17 @@ fun ForgotPasswordScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         color = if (isSuccess) {
-                            Color(0xFFE8F5E9)
+                            if (colorScheme.background == Color.White) {
+                                Color(0xFFE8F5E9)
+                            } else {
+                                Color(0xFF183B2A)
+                            }
                         } else {
-                            Color(0xFFFFEBEE)
+                            if (colorScheme.background == Color.White) {
+                                Color(0xFFFFEBEE)
+                            } else {
+                                Color(0xFF3A2027)
+                            }
                         }
                     ) {
                         Text(
@@ -348,9 +354,13 @@ fun ForgotPasswordScreen(
                             modifier = Modifier.padding(12.dp),
                             fontSize = 13.sp,
                             color = if (isSuccess) {
-                                Color(0xFF2E7D32)
+                                if (colorScheme.background == Color.White) {
+                                    ForgotGreen
+                                } else {
+                                    Color(0xFF79D69B)
+                                }
                             } else {
-                                ForgotRed
+                                colorScheme.error
                             }
                         )
                     }
@@ -358,12 +368,10 @@ fun ForgotPasswordScreen(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-
                 if (!isSuccess) {
                     Button(
                         onClick = {
                             if (!isResetMode) {
-
                                 if (email.isBlank()) {
                                     message = "Please enter your email address."
                                     isSuccess = false
@@ -412,9 +420,7 @@ fun ForgotPasswordScreen(
                                                 ?: "Unable to send reset email. Please try again."
                                     }
                                 }
-
                             } else {
-
                                 if (!isCodeValid ||
                                     initialResetCode.isNullOrBlank()
                                 ) {
@@ -476,13 +482,14 @@ fun ForgotPasswordScreen(
                                 (!isResetMode || isCodeValid),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ForgotRed
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary
                         )
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
-                                color = Color.White,
+                                color = colorScheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
                         } else {
@@ -499,7 +506,6 @@ fun ForgotPasswordScreen(
                     }
                 }
 
-
                 if (isResetMode && !isCodeValid && !isLoading) {
                     TextButton(
                         onClick = {
@@ -513,12 +519,11 @@ fun ForgotPasswordScreen(
                     ) {
                         Text(
                             text = "Request a New Link",
-                            color = ForgotRed,
+                            color = colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
-
 
                 TextButton(
                     onClick = onBackToLogin,
@@ -526,7 +531,7 @@ fun ForgotPasswordScreen(
                 ) {
                     Text(
                         text = "Back to Login",
-                        color = ForgotNavy,
+                        color = colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -538,7 +543,7 @@ fun ForgotPasswordScreen(
         Text(
             text = "SECURE YOUR SPARTANLINK ACCOUNT",
             fontSize = 11.sp,
-            color = ForgotGray,
+            color = colorScheme.onSurfaceVariant,
             letterSpacing = 1.sp
         )
 
@@ -548,6 +553,8 @@ fun ForgotPasswordScreen(
 
 @Composable
 private fun ForgotFieldLabel(label: String) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Text(
         text = label,
         modifier = Modifier
@@ -555,18 +562,23 @@ private fun ForgotFieldLabel(label: String) {
             .padding(bottom = 7.dp),
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
-        color = ForgotNavy
+        color = colorScheme.onSurface
     )
 }
 
 @Composable
-private fun forgotFieldColors() =
-    OutlinedTextFieldDefaults.colors(
-        focusedTextColor = ForgotNavy,
-        unfocusedTextColor = ForgotNavy,
-        cursorColor = ForgotRed,
-        focusedBorderColor = ForgotRed,
-        unfocusedBorderColor = Color.LightGray,
-        focusedLabelColor = ForgotRed,
-        unfocusedLabelColor = ForgotNavy
+private fun forgotFieldColors(): TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colorScheme.onSurface,
+        unfocusedTextColor = colorScheme.onSurface,
+        cursorColor = colorScheme.primary,
+        focusedBorderColor = colorScheme.primary,
+        unfocusedBorderColor = colorScheme.outline,
+        focusedLabelColor = colorScheme.primary,
+        unfocusedLabelColor = colorScheme.onSurfaceVariant,
+        focusedContainerColor = colorScheme.surface,
+        unfocusedContainerColor = colorScheme.surface
     )
+}

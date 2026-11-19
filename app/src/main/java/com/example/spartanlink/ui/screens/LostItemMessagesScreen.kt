@@ -26,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,14 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spartanlink.data.model.Chat
-import com.example.spartanlink.ui.theme.BorderGray
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.SpartanNavy
-import com.example.spartanlink.ui.theme.SpartanRed
 
-private val MessagesBackground = Color(0xFFF7F7F8)
 private val MessagesLightRed = Color(0xFFFBE9EB)
-private val MessagesPreviewGray = Color(0xFF737373)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,14 +53,16 @@ fun LostItemMessagesScreen(
     onBack: () -> Unit,
     onChatClick: (String) -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Scaffold(
-        containerColor = MessagesBackground,
+        containerColor = colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "Messages",
-                        color = SpartanNavy,
+                        color = colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp
                     )
@@ -75,33 +72,31 @@ fun LostItemMessagesScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = SpartanRed
+                            tint = colorScheme.primary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = SpartanNavy
+                    containerColor = colorScheme.surface,
+                    titleContentColor = colorScheme.onSurface
                 )
             )
         }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-
             Spacer(modifier = Modifier.height(12.dp))
 
             // Item heading card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, BorderGray)
+                color = colorScheme.surface,
+                border = BorderStroke(1.dp, colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -111,27 +106,34 @@ fun LostItemMessagesScreen(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .background(MessagesLightRed, CircleShape),
+                            .background(
+                                color = if (colorScheme.background == Color.White) {
+                                    MessagesLightRed
+                                } else {
+                                    Color(0xFF3A2027)
+                                },
+                                shape = CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,
                             contentDescription = null,
-                            tint = SpartanRed
+                            tint = colorScheme.primary
                         )
                     }
 
                     Column {
                         Text(
                             text = "CONVERSATIONS ABOUT",
-                            color = MutedText,
+                            color = colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
 
                         Text(
                             text = itemName,
-                            color = SpartanNavy,
+                            color = colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
                         )
@@ -143,7 +145,7 @@ fun LostItemMessagesScreen(
 
             Text(
                 text = "Your conversations",
-                color = SpartanNavy,
+                color = colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
@@ -158,7 +160,7 @@ fun LostItemMessagesScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = SpartanRed
+                            color = colorScheme.primary
                         )
                     }
                 }
@@ -177,13 +179,17 @@ fun LostItemMessagesScreen(
                             Surface(
                                 modifier = Modifier.size(68.dp),
                                 shape = CircleShape,
-                                color = MessagesLightRed
+                                color = if (colorScheme.background == Color.White) {
+                                    MessagesLightRed
+                                } else {
+                                    Color(0xFF3A2027)
+                                }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = null,
-                                        tint = SpartanRed,
+                                        tint = colorScheme.primary,
                                         modifier = Modifier.size(30.dp)
                                     )
                                 }
@@ -191,14 +197,14 @@ fun LostItemMessagesScreen(
 
                             Text(
                                 text = "No messages yet",
-                                color = SpartanNavy,
+                                color = colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp
                             )
 
                             Text(
                                 text = "Conversations about this item will appear here.",
-                                color = MessagesPreviewGray,
+                                color = colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                         }
@@ -216,7 +222,6 @@ fun LostItemMessagesScreen(
                             items = chats,
                             key = { it.chatId }
                         ) { chat ->
-
                             val otherUserName =
                                 if (chat.finderId == currentUserId) {
                                     chat.ownerName
@@ -232,9 +237,9 @@ fun LostItemMessagesScreen(
                                     },
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = Color.White
+                                    containerColor = colorScheme.surface
                                 ),
-                                border = BorderStroke(1.dp, BorderGray),
+                                border = BorderStroke(1.dp, colorScheme.outline),
                                 elevation = CardDefaults.cardElevation(
                                     defaultElevation = 1.dp
                                 )
@@ -246,14 +251,17 @@ fun LostItemMessagesScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(13.dp)
                                 ) {
-
                                     // Participant avatar
                                     Box(
                                         modifier = Modifier
                                             .size(48.dp)
                                             .background(
-                                                MessagesLightRed,
-                                                CircleShape
+                                                color = if (colorScheme.background == Color.White) {
+                                                    MessagesLightRed
+                                                } else {
+                                                    Color(0xFF3A2027)
+                                                },
+                                                shape = CircleShape
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -262,7 +270,7 @@ fun LostItemMessagesScreen(
                                                 .trim()
                                                 .firstOrNull()
                                                 ?.uppercase() ?: "?",
-                                            color = SpartanRed,
+                                            color = colorScheme.primary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 19.sp
                                         )
@@ -274,7 +282,7 @@ fun LostItemMessagesScreen(
                                     ) {
                                         Text(
                                             text = otherUserName,
-                                            color = SpartanNavy,
+                                            color = colorScheme.onSurface,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp
                                         )
@@ -283,14 +291,14 @@ fun LostItemMessagesScreen(
                                             text = chat.lastMessage.ifBlank {
                                                 "Start a conversation"
                                             },
-                                            color = MessagesPreviewGray,
+                                            color = colorScheme.onSurfaceVariant,
                                             fontSize = 13.sp,
                                             maxLines = 2
                                         )
 
                                         Text(
                                             text = chat.itemName,
-                                            color = SpartanRed,
+                                            color = colorScheme.primary,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -299,7 +307,7 @@ fun LostItemMessagesScreen(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = "Open conversation",
-                                        tint = SpartanRed,
+                                        tint = colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }

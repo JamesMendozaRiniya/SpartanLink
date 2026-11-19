@@ -25,6 +25,17 @@ class ClaimViewModel(
     var itemClaimsFor by mutableStateOf<String?>(null)
         private set
 
+    // Claims received for the current user's items.
+    var receivedClaims by mutableStateOf<List<Claim>>(emptyList())
+        private set
+
+    // Claims submitted by the current user.
+    var submittedClaims by mutableStateOf<List<Claim>>(emptyList())
+        private set
+
+    var isLoadingAllClaims by mutableStateOf(false)
+        private set
+
     var isLoadingClaims by mutableStateOf(false)
         private set
 
@@ -39,6 +50,43 @@ class ClaimViewModel(
 
     private var claimsJob: Job? = null
     private var myClaimJob: Job? = null
+    private var receivedClaimsJob: Job? = null
+    private var submittedClaimsJob: Job? = null
+
+    // Observe all claims received and submitted by the current user.
+    fun observeAllClaims() {
+        val uid = auth.currentUser?.uid ?: return
+
+        receivedClaimsJob?.cancel()
+        submittedClaimsJob?.cancel()
+
+        receivedClaims = emptyList()
+        submittedClaims = emptyList()
+        isLoadingAllClaims = true
+        errorMessage = null
+
+        receivedClaimsJob = viewModelScope.launch {
+            repository.observeClaimsReceived(uid)
+                .catch { e ->
+                    errorMessage = e.message ?: "Failed to load received claims."
+                    isLoadingAllClaims = false
+                }
+                .collect { latest ->
+                    receivedClaims = latest
+                    isLoadingAllClaims = false
+                }
+        }
+
+        submittedClaimsJob = viewModelScope.launch {
+            repository.observeMySubmittedClaims(uid)
+                .catch { e ->
+                    errorMessage = e.message ?: "Failed to load submitted claims."
+                }
+                .collect { latest ->
+                    submittedClaims = latest
+                }
+        }
+    }
 
     fun observeItemClaims(itemId: String) {
         val uid = auth.currentUser?.uid ?: return
@@ -68,11 +116,15 @@ class ClaimViewModel(
         myClaim = null
 
         myClaimJob = viewModelScope.launch {
-            repository.observeClaim(ClaimRepository.claimId(itemId, uid))
+            repository.observeClaim(
+                ClaimRepository.claimId(itemId, uid)
+            )
                 .catch { e ->
                     errorMessage = e.message ?: "Failed to load your claim."
                 }
-                .collect { latest -> myClaim = latest }
+                .collect { latest ->
+                    myClaim = latest
+                }
         }
     }
 
@@ -83,6 +135,7 @@ class ClaimViewModel(
         contactNumber: String
     ) {
         val uid = auth.currentUser?.uid
+
         if (uid == null) {
             errorMessage = "You must be logged in to claim an item."
             return
@@ -109,13 +162,21 @@ class ClaimViewModel(
 
     fun approveClaim(claim: Claim) {
         errorMessage = null
-        repository.approveClaim(claim) { message -> errorMessage = message }
+
+        repository.approveClaim(claim) { message ->
+            errorMessage = message
+        }
+
         successMessage = "Claim approved."
     }
 
     fun rejectClaim(claim: Claim) {
         errorMessage = null
-        repository.rejectClaim(claim) { message -> errorMessage = message }
+
+        repository.rejectClaim(claim) { message ->
+            errorMessage = message
+        }
+
         successMessage = "Claim rejected."
     }
 
@@ -127,12 +188,23 @@ class ClaimViewModel(
     fun clear() {
         claimsJob?.cancel()
         myClaimJob?.cancel()
+        receivedClaimsJob?.cancel()
+        submittedClaimsJob?.cancel()
+
         claimsJob = null
         myClaimJob = null
+        receivedClaimsJob = null
+        submittedClaimsJob = null
+
         itemClaims = emptyList()
         itemClaimsFor = null
+        receivedClaims = emptyList()
+        submittedClaims = emptyList()
         myClaim = null
+
+        isLoadingAllClaims = false
         isLoadingClaims = false
+
         errorMessage = null
         successMessage = null
     }

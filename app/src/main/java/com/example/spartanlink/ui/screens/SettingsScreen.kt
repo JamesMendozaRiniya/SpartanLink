@@ -31,11 +31,6 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 private val SpartanRed = Color(0xFFC8102E)
-private val SpartanNavy = Color(0xFF17243B)
-private val ScreenBackground = Color(0xFFF6F7FC)
-private val FieldGray = Color(0xFF777777)
-private val ConnectedBackground = Color(0xFFE8EDF5)
-private val BorderGray = Color(0xFFD5D8E0)
 private val SuccessGreen = Color(0xFF2E7D32)
 
 private const val WEB_CLIENT_ID =
@@ -44,7 +39,9 @@ private const val WEB_CLIENT_ID =
 @Composable
 fun SettingsScreen(
     authViewModel: AuthViewModel,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    darkModeEnabled: Boolean = false,
+    onDarkModeChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -273,7 +270,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -284,7 +281,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .size(76.dp)
                 .background(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -303,7 +300,7 @@ fun SettingsScreen(
             text = "Account Settings",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = SpartanNavy
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -311,7 +308,7 @@ fun SettingsScreen(
         Text(
             text = "Manage your SpartanLink account",
             fontSize = 14.sp,
-            color = FieldGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -329,7 +326,7 @@ fun SettingsScreen(
                 onValueChange = { username = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
-                    Text("Enter your username", color = FieldGray)
+                    Text("Enter your username", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 leadingIcon = {
                     Icon(
@@ -355,7 +352,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = hasPasswordProvider,
                 placeholder = {
-                    Text("Enter your email address", color = FieldGray)
+                    Text("Enter your email address", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 leadingIcon = {
                     Icon(
@@ -374,7 +371,7 @@ fun SettingsScreen(
 
                 Text(
                     text = "Your email is managed through your Google account.",
-                    color = FieldGray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }
@@ -382,6 +379,46 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
+        SettingsSectionCard(
+            title = "Appearance",
+            subtitle = "Customize how SpartanLink looks",
+            icon = Icons.Filled.Palette
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Dark Mode",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (darkModeEnabled) {
+                            "Dark appearance is enabled"
+                        } else {
+                            "Use the light red-and-white appearance"
+                        },
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Switch(
+                    checked = darkModeEnabled,
+                    onCheckedChange = onDarkModeChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = SpartanRed
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         if (hasPasswordProvider) {
             SettingsSectionCard(
@@ -449,7 +486,7 @@ fun SettingsScreen(
                     tint = if (isGoogleLinked) {
                         SuccessGreen
                     } else {
-                        FieldGray
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     modifier = Modifier.size(22.dp)
                 )
@@ -464,7 +501,7 @@ fun SettingsScreen(
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SpartanNavy
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -476,7 +513,7 @@ fun SettingsScreen(
                 } else {
                     "Connect your Google account to enable Google sign-in."
                 },
-                color = FieldGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
 
@@ -490,10 +527,10 @@ fun SettingsScreen(
                     .height(52.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = SpartanNavy,
-                    disabledContentColor = SpartanNavy,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
                     containerColor = Color.Transparent,
-                    disabledContainerColor = ConnectedBackground
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
                 if (googleLoading) {
@@ -626,7 +663,7 @@ fun SettingsScreen(
                 .height(54.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = SpartanNavy
+                contentColor = MaterialTheme.colorScheme.onSurface
             )
         ) {
             Icon(
@@ -683,7 +720,7 @@ fun SettingsScreen(
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 3.sp,
-            color = SpartanNavy
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -814,10 +851,10 @@ fun SettingsScreen(
                         googleLinkMessage = null
                     }
                 ) {
-                    Text("Cancel", color = SpartanNavy)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
                 }
             },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp)
         )
     }
@@ -835,7 +872,7 @@ private fun SettingsSectionCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 3.dp
@@ -853,7 +890,7 @@ private fun SettingsSectionCard(
                     modifier = Modifier
                         .size(44.dp)
                         .background(
-                            color = Color(0xFFFFEBEE),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = RoundedCornerShape(12.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -873,7 +910,7 @@ private fun SettingsSectionCard(
                         text = title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SpartanNavy
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(3.dp))
@@ -881,7 +918,7 @@ private fun SettingsSectionCard(
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = FieldGray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -903,7 +940,7 @@ private fun SettingsFieldLabel(text: String) {
             .padding(bottom = 7.dp),
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
-        color = SpartanNavy
+        color = MaterialTheme.colorScheme.onSurface
     )
 }
 
@@ -924,7 +961,7 @@ private fun SettingsPasswordField(
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         placeholder = {
-            Text(placeholder, color = FieldGray)
+            Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         leadingIcon = {
             Icon(
@@ -970,14 +1007,14 @@ private fun SettingsPasswordField(
 private fun settingsFieldColors() =
     OutlinedTextFieldDefaults.colors(
         focusedBorderColor = SpartanRed,
-        unfocusedBorderColor = BorderGray,
-        disabledBorderColor = BorderGray,
-        focusedTextColor = SpartanNavy,
-        unfocusedTextColor = SpartanNavy,
-        disabledTextColor = SpartanNavy,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+        disabledBorderColor = MaterialTheme.colorScheme.outline,
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
         focusedLabelColor = SpartanRed,
-        unfocusedLabelColor = FieldGray,
-        disabledLabelColor = FieldGray,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         cursorColor = SpartanRed
     )
 
@@ -991,9 +1028,9 @@ private fun SettingsMessage(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = if (isError) {
-            Color(0xFFFFEBEE)
+            MaterialTheme.colorScheme.errorContainer
         } else {
-            Color(0xFFE8F5E9)
+            MaterialTheme.colorScheme.secondaryContainer
         }
     ) {
         Row(
@@ -1007,7 +1044,7 @@ private fun SettingsMessage(
                     Icons.Filled.CheckCircle
                 },
                 contentDescription = null,
-                tint = if (isError) SpartanRed else SuccessGreen
+                tint = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -1015,7 +1052,7 @@ private fun SettingsMessage(
             Text(
                 text = message,
                 fontSize = 13.sp,
-                color = if (isError) SpartanRed else SuccessGreen
+                color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
     }

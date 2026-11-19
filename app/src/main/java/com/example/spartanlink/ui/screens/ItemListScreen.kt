@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
@@ -65,12 +66,8 @@ import com.example.spartanlink.ui.components.SpartanOutlinedButton
 import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.TypeBadge
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.components.spartanFieldColors
 import com.example.spartanlink.ui.theme.BorderGray
 import com.example.spartanlink.ui.theme.FieldGray
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.ScreenBackground
-import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 
@@ -94,9 +91,10 @@ fun ItemListScreen(
 ) {
     var showFilterSheet by remember { mutableStateOf(false) }
     val snackbarHostState = rememberMessageHost(snackbarMessage, onSnackbarShown)
+    val colorScheme = MaterialTheme.colorScheme
 
     Scaffold(
-        containerColor = ScreenBackground,
+        containerColor = colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -115,7 +113,6 @@ fun ItemListScreen(
                 .padding(padding)
                 .padding(horizontal = 20.dp)
         ) {
-
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -127,7 +124,7 @@ fun ItemListScreen(
                         text = if (userName.isBlank()) "Hello!" else "Hello, $userName!",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = SpartanNavy,
+                        color = colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -135,7 +132,7 @@ fun ItemListScreen(
                     Text(
                         text = "Find belongings reported around campus.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedText
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -144,7 +141,7 @@ fun ItemListScreen(
                         Icon(
                             imageVector = Icons.Filled.Settings,
                             contentDescription = "Settings",
-                            tint = SpartanNavy
+                            tint = colorScheme.onSurface
                         )
                     }
                 }
@@ -158,8 +155,8 @@ fun ItemListScreen(
                 onClick = onReturnedHistoryClick,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, BorderGray)
+                color = colorScheme.surface,
+                border = BorderStroke(1.dp, colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier.padding(
@@ -181,20 +178,20 @@ fun ItemListScreen(
                             text = "Returned Items History",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = SpartanNavy
+                            color = colorScheme.onSurface
                         )
 
                         Text(
                             text = "View successfully returned items",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedText
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
 
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "Open returned items history",
-                        tint = MutedText
+                        tint = colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -205,9 +202,18 @@ fun ItemListScreen(
                 value = filters.query,
                 onValueChange = { onFiltersChange(filters.copy(query = it)) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search items, places, descriptions...") },
+                placeholder = {
+                    Text(
+                        "Search items, places, descriptions...",
+                        color = colorScheme.onSurfaceVariant
+                    )
+                },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null, tint = FieldGray)
+                    Icon(
+                        Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariant
+                    )
                 },
                 trailingIcon = {
                     if (filters.query.isNotEmpty()) {
@@ -215,14 +221,22 @@ fun ItemListScreen(
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = "Clear search",
-                                tint = FieldGray
+                                tint = colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                colors = spartanFieldColors()
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = SpartanRed,
+                    unfocusedBorderColor = colorScheme.outline,
+                    focusedTextColor = colorScheme.onSurface,
+                    unfocusedTextColor = colorScheme.onSurface,
+                    cursorColor = SpartanRed,
+                    focusedPlaceholderColor = colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = colorScheme.onSurfaceVariant
+                )
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -256,15 +270,27 @@ fun ItemListScreen(
                 Surface(
                     onClick = { showFilterSheet = true },
                     shape = CircleShape,
-                    color = if (filters.hasAdvancedFilters) SpartanRed else Color.White,
-                    border = if (filters.hasAdvancedFilters) null else BorderStroke(1.dp, BorderGray),
+                    color = if (filters.hasAdvancedFilters) {
+                        SpartanRed
+                    } else {
+                        colorScheme.surface
+                    },
+                    border = if (filters.hasAdvancedFilters) {
+                        null
+                    } else {
+                        BorderStroke(1.dp, colorScheme.outline)
+                    },
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.Tune,
                             contentDescription = "More filters",
-                            tint = if (filters.hasAdvancedFilters) Color.White else SpartanNavy
+                            tint = if (filters.hasAdvancedFilters) {
+                                Color.White
+                            } else {
+                                colorScheme.onSurface
+                            }
                         )
                     }
                 }
@@ -279,11 +305,15 @@ fun ItemListScreen(
                     Text(
                         text = "${items.size} of $totalItems shown",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MutedText
+                        color = colorScheme.onSurfaceVariant
                     )
 
                     TextButton(onClick = { onFiltersChange(ItemFilters()) }) {
-                        Text("Clear filters", color = SpartanRed, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Clear filters",
+                            color = SpartanRed,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             } else {
@@ -312,7 +342,7 @@ fun ItemListScreen(
                     ) {
                         Text(
                             text = loadError,
-                            color = MaterialTheme.colorScheme.error,
+                            color = colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium
                         )
 
@@ -335,10 +365,14 @@ fun ItemListScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = if (totalItems == 0) "No reports yet" else "No items match your search",
+                            text = if (totalItems == 0) {
+                                "No reports yet"
+                            } else {
+                                "No items match your search"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = SpartanNavy
+                            color = colorScheme.onSurface
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -350,7 +384,7 @@ fun ItemListScreen(
                                 "Try different words or clear your filters."
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MutedText
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -379,7 +413,7 @@ fun ItemListScreen(
     if (showFilterSheet) {
         ModalBottomSheet(
             onDismissRequest = { showFilterSheet = false },
-            containerColor = Color.White
+            containerColor = colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -391,7 +425,7 @@ fun ItemListScreen(
                     text = "Filter listings",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy
+                    color = colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -399,7 +433,7 @@ fun ItemListScreen(
                 Text(
                     text = "Category",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MutedText
+                    color = colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -412,7 +446,9 @@ fun ItemListScreen(
                         PillChip(
                             label = category,
                             selected = filters.category == category,
-                            onClick = { onFiltersChange(filters.copy(category = category)) }
+                            onClick = {
+                                onFiltersChange(filters.copy(category = category))
+                            }
                         )
                     }
                 }
@@ -422,7 +458,7 @@ fun ItemListScreen(
                 Text(
                     text = "Date lost / found",
                     style = MaterialTheme.typography.titleSmall,
-                    color = MutedText
+                    color = colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -435,7 +471,9 @@ fun ItemListScreen(
                         PillChip(
                             label = range.label,
                             selected = filters.dateRange == range,
-                            onClick = { onFiltersChange(filters.copy(dateRange = range)) }
+                            onClick = {
+                                onFiltersChange(filters.copy(dateRange = range))
+                            }
                         )
                     }
                 }
@@ -473,12 +511,14 @@ fun ItemCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, BorderGray)
+        color = colorScheme.surface,
+        border = BorderStroke(1.dp, colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -509,7 +549,7 @@ fun ItemCard(
                     text = item.itemName,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy,
+                    color = colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -517,7 +557,7 @@ fun ItemCard(
                 Text(
                     text = "${item.location} · ${DateUtils.formatDate(item.dateReported)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MutedText,
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -526,7 +566,7 @@ fun ItemCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MutedText
+                tint = colorScheme.onSurfaceVariant
             )
         }
     }

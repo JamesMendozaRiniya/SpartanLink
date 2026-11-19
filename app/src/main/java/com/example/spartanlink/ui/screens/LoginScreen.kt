@@ -33,11 +33,6 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
 
-private val SpartanRed = Color(0xFFC8102E)
-private val SpartanNavy = Color(0xFF17243B)
-private val ScreenBackground = Color(0xFFF6F7FC)
-private val FieldGray = Color(0xFF777777)
-
 private const val WEB_CLIENT_ID =
     "384425172555-f5qf95et0n5ucuqumomifbq6gpct1s7s.apps.googleusercontent.com"
 
@@ -48,6 +43,7 @@ fun LoginScreen(
     onSignUpClick: () -> Unit,
     onForgotPasswordClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -130,7 +126,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground)
+            .background(colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -144,7 +140,7 @@ fun LoginScreen(
             text = "Welcome Back",
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
-            color = SpartanNavy
+            color = colorScheme.onSurface
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -152,7 +148,7 @@ fun LoginScreen(
         Text(
             text = "Sign in to continue to SpartanLink",
             style = MaterialTheme.typography.bodyMedium,
-            color = FieldGray
+            color = colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -162,7 +158,7 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 4.dp
@@ -179,7 +175,7 @@ fun LoginScreen(
                     text = "Login",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy
+                    color = colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -187,7 +183,7 @@ fun LoginScreen(
                 Text(
                     text = "Enter your account details below.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = FieldGray
+                    color = colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -197,7 +193,7 @@ fun LoginScreen(
                     text = "Email Address",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = SpartanNavy
+                    color = colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -210,13 +206,13 @@ fun LoginScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("Enter your email address", color = FieldGray)
+                        Text("Enter your email address", color = colorScheme.onSurfaceVariant)
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Email,
                             contentDescription = null,
-                            tint = SpartanRed
+                            tint = colorScheme.primary
                         )
                     },
                     singleLine = true,
@@ -226,13 +222,13 @@ fun LoginScreen(
                         imeAction = ImeAction.Next
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = SpartanRed,
-                        unfocusedBorderColor = Color(0xFFE0E2E8),
-                        focusedTextColor = SpartanNavy,
-                        unfocusedTextColor = SpartanNavy,
-                        cursorColor = SpartanRed,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
+                        focusedBorderColor = colorScheme.primary,
+                        unfocusedBorderColor = colorScheme.outline,
+                        focusedTextColor = colorScheme.onSurface,
+                        unfocusedTextColor = colorScheme.onSurface,
+                        cursorColor = colorScheme.primary,
+                        focusedContainerColor = colorScheme.surface,
+                        unfocusedContainerColor = colorScheme.surface
                     )
                 )
 
@@ -243,7 +239,7 @@ fun LoginScreen(
                     text = "Password",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = SpartanNavy
+                    color = colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -256,13 +252,13 @@ fun LoginScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("Enter your password", color = FieldGray)
+                        Text("Enter your password", color = colorScheme.onSurfaceVariant)
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = SpartanRed
+                            tint = colorScheme.primary
                         )
                     },
                     trailingIcon = {
@@ -282,7 +278,7 @@ fun LoginScreen(
                                 } else {
                                     "Show password"
                                 },
-                                tint = SpartanRed
+                                tint = colorScheme.primary
                             )
                         }
                     },
@@ -297,13 +293,13 @@ fun LoginScreen(
                         imeAction = ImeAction.Done
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = SpartanRed,
-                        unfocusedBorderColor = Color(0xFFE0E2E8),
-                        focusedTextColor = SpartanNavy,
-                        unfocusedTextColor = SpartanNavy,
-                        cursorColor = SpartanRed,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
+                        focusedBorderColor = colorScheme.primary,
+                        unfocusedBorderColor = colorScheme.outline,
+                        focusedTextColor = colorScheme.onSurface,
+                        unfocusedTextColor = colorScheme.onSurface,
+                        cursorColor = colorScheme.primary,
+                        focusedContainerColor = colorScheme.surface,
+                        unfocusedContainerColor = colorScheme.surface
                     ),
                     shape = RoundedCornerShape(14.dp)
                 )
@@ -318,7 +314,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "Forgot Password?",
-                            color = SpartanRed,
+                            color = colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -331,12 +327,12 @@ fun LoginScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFFFEEEE)
+                        color = if (colorScheme.background == Color(0xFF12141B)) Color(0xFF3B2528) else Color(0xFFFFEEEE)
                     ) {
                         Text(
                             text = displayedError,
                             modifier = Modifier.padding(12.dp),
-                            color = Color(0xFFB3261E),
+                            color = if (colorScheme.background == Color(0xFF12141B)) Color(0xFFFFB4AB) else Color(0xFFB3261E),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -369,14 +365,14 @@ fun LoginScreen(
                     enabled = !isLoading && !googleLoading,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SpartanRed,
-                        contentColor = Color.White
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary
                     )
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(22.dp),
-                            color = Color.White,
+                            color = colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -398,18 +394,18 @@ fun LoginScreen(
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = Color(0xFFE0E2E8)
+                        color = colorScheme.outline
                     )
 
                     Text(
                         text = "  OR  ",
-                        color = FieldGray,
+                        color = colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall
                     )
 
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = Color(0xFFE0E2E8)
+                        color = colorScheme.outline
                     )
                 }
 
@@ -427,14 +423,14 @@ fun LoginScreen(
                     shape = RoundedCornerShape(14.dp),
                     border = ButtonDefaults.outlinedButtonBorder,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = SpartanNavy
+                        contentColor = colorScheme.onSurface
                     )
                 ) {
                     if (googleLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(21.dp),
                             strokeWidth = 2.dp,
-                            color = SpartanRed
+                            color = colorScheme.primary
                         )
 
                         Spacer(modifier = Modifier.width(10.dp))
@@ -458,7 +454,7 @@ fun LoginScreen(
         ) {
             Text(
                 text = "Don't have an account?",
-                color = FieldGray,
+                color = colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -467,7 +463,7 @@ fun LoginScreen(
             ) {
                 Text(
                     text = "Sign Up",
-                    color = SpartanRed,
+                    color = colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -477,7 +473,7 @@ fun LoginScreen(
 
         Text(
             text = "SPARTANLINK",
-            color = SpartanNavy.copy(alpha = 0.55f),
+            color = colorScheme.onSurface.copy(alpha = 0.55f),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
         )

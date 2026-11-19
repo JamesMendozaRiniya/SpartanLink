@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,18 +26,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spartanlink.R
 
-private val SpartanRed = Color(0xFFC8102E)
-private val SpartanNavy = Color(0xFF17243B)
-private val ScreenBackground = Color(0xFFF6F7FC)
-
 @Composable
 fun WelcomeScreen(
     onGetStarted: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     val infiniteTransition = rememberInfiniteTransition(
         label = "welcomeAnimations"
     )
-
 
     val mascotOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -52,14 +49,12 @@ fun WelcomeScreen(
         label = "mascotFloat"
     )
 
-
     val underlineOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 130f,
         animationSpec = infiniteRepeatable(
             animation = tween(
                 durationMillis = 2200,
-
                 easing = FastOutSlowInEasing
             ),
             repeatMode = RepeatMode.Reverse
@@ -70,7 +65,7 @@ fun WelcomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground),
+            .background(colorScheme.background),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -86,8 +81,6 @@ fun WelcomeScreen(
                 Alignment.CenterVertically
             )
         ) {
-
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.graphicsLayer {
@@ -98,12 +91,11 @@ fun WelcomeScreen(
                     text = "WELCOME TO",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanRed,
+                    color = colorScheme.primary,
                     letterSpacing = 2.sp
                 )
 
                 Spacer(modifier = Modifier.height(3.dp))
-
 
                 Box(
                     modifier = Modifier.wrapContentWidth()
@@ -112,7 +104,7 @@ fun WelcomeScreen(
                         text = "SpartanLink!",
                         fontSize = 34.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = SpartanNavy
+                        color = colorScheme.onBackground
                     )
 
                     Box(
@@ -122,11 +114,10 @@ fun WelcomeScreen(
                             .width(75.dp)
                             .height(4.dp)
                             .graphicsLayer {
-                                translationX =
-                                    underlineOffset.dp.toPx()
+                                translationX = underlineOffset.dp.toPx()
                             }
                             .background(
-                                SpartanRed,
+                                colorScheme.primary,
                                 RoundedCornerShape(50)
                             )
                     )
@@ -138,11 +129,10 @@ fun WelcomeScreen(
                     text = "Bringing Lost Items Back to the Tribe",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = SpartanNavy,
+                    color = colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
             }
-
 
             Image(
                 painter = painterResource(
@@ -156,7 +146,6 @@ fun WelcomeScreen(
                     }
             )
 
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -165,7 +154,7 @@ fun WelcomeScreen(
                     text = "Lost something on campus?",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy,
+                    color = colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
 
@@ -173,12 +162,11 @@ fun WelcomeScreen(
                     text = "Find lost belongings and reconnect them " +
                             "with their rightful owners.",
                     fontSize = 14.sp,
-                    color = Color(0xFF777777),
+                    color = colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 21.sp
                 )
             }
-
 
             Button(
                 onClick = onGetStarted,
@@ -191,8 +179,8 @@ fun WelcomeScreen(
                     },
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = SpartanRed,
-                    contentColor = Color.White
+                    containerColor = colorScheme.primary,
+                    contentColor = colorScheme.onPrimary
                 )
             ) {
                 Text(
@@ -202,11 +190,10 @@ fun WelcomeScreen(
                 )
             }
 
-
             Text(
                 text = "Together, we bring things back home.",
                 fontSize = 12.sp,
-                color = Color(0xFF777777),
+                color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

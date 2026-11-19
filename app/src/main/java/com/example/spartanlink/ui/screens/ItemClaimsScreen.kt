@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.spartanlink.data.model.Claim
@@ -42,10 +41,6 @@ import com.example.spartanlink.ui.components.SpartanButton
 import com.example.spartanlink.ui.components.SpartanOutlinedButton
 import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.theme.BorderGray
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.ScreenBackground
-import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 
@@ -67,17 +62,15 @@ fun ItemClaimsScreen(
     val itemIsAvailable = item?.status == Item.AVAILABLE
 
     Scaffold(
-        containerColor = ScreenBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 20.dp)
         ) {
-
             ScreenTitleBar(title = "Claims", onBack = onBack)
 
             if (item != null) {
@@ -90,9 +83,8 @@ fun ItemClaimsScreen(
                         text = item.itemName.uppercase(),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
                     StatusBadge(item.status)
                 }
             }
@@ -118,7 +110,7 @@ fun ItemClaimsScreen(
                         text = "No claims yet",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = SpartanNavy
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -126,7 +118,7 @@ fun ItemClaimsScreen(
                     Text(
                         text = "When someone claims this item, you'll review it here.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -153,8 +145,10 @@ fun ItemClaimsScreen(
     if (pending != null) {
         AlertDialog(
             onDismissRequest = { claimToApprove = null },
-            containerColor = Color.White,
-            title = { Text("Approve this claim?", fontWeight = FontWeight.Bold) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text("Approve this claim?", fontWeight = FontWeight.Bold)
+            },
             text = {
                 Text(
                     "Only approve if ${pending.claimantName}'s details match the item. " +
@@ -173,7 +167,7 @@ fun ItemClaimsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { claimToApprove = null }) {
-                    Text("Cancel", color = MutedText)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         )
@@ -191,11 +185,10 @@ private fun ClaimCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, BorderGray)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AvatarCircle(claim.claimantName)
 
@@ -206,7 +199,7 @@ private fun ClaimCard(
                         text = claim.claimantName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = SpartanNavy
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     val contact = if (claim.contactNumber.isNotBlank()) {
@@ -218,7 +211,7 @@ private fun ClaimCard(
                     Text(
                         text = "Claimed ${DateUtils.formatTimestamp(claim.createdAt)}$contact",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -230,13 +223,13 @@ private fun ClaimCard(
             Text(
                 text = "Ownership details",
                 style = MaterialTheme.typography.labelMedium,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Text(
                 text = claim.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = SpartanNavy
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(12.dp))

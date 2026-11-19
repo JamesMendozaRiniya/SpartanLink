@@ -51,15 +51,8 @@ import com.example.spartanlink.ui.components.SpartanOutlinedButton
 import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.TypeBadge
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.components.spartanFieldColors
-import com.example.spartanlink.ui.theme.BorderGray
 import com.example.spartanlink.ui.theme.FoundGreen
-import com.example.spartanlink.ui.theme.FoundGreenBg
 import com.example.spartanlink.ui.theme.LostAmber
-import com.example.spartanlink.ui.theme.LostAmberBg
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.ScreenBackground
-import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 
@@ -85,7 +78,7 @@ fun ItemDetailsScreen(
 
     if (item == null) {
         Scaffold(
-            containerColor = ScreenBackground,
+            containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { padding ->
             Column(
@@ -102,7 +95,7 @@ fun ItemDetailsScreen(
                     Text(
                         text = "This item is no longer available.",
                         style = MaterialTheme.typography.titleMedium,
-                        color = SpartanNavy
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -122,7 +115,7 @@ fun ItemDetailsScreen(
     val isAvailable = item.status == Item.AVAILABLE
 
     Scaffold(
-        containerColor = ScreenBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Column(
@@ -226,7 +219,7 @@ fun ItemDetailsScreen(
                 Surface(
                     onClick = onBack,
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(12.dp)
@@ -236,7 +229,7 @@ fun ItemDetailsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = SpartanNavy
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -255,7 +248,7 @@ fun ItemDetailsScreen(
                 text = item.itemName,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = SpartanNavy
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -263,7 +256,7 @@ fun ItemDetailsScreen(
             Text(
                 text = "${item.location} · ${DateUtils.formatDate(item.dateReported)}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -271,7 +264,7 @@ fun ItemDetailsScreen(
             Text(
                 text = "Category: ${item.category}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -279,7 +272,7 @@ fun ItemDetailsScreen(
             Text(
                 text = item.description,
                 style = MaterialTheme.typography.bodyLarge,
-                color = SpartanNavy
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -287,8 +280,8 @@ fun ItemDetailsScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, BorderGray)
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -302,7 +295,7 @@ fun ItemDetailsScreen(
                         Text(
                             text = "Posted by",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         val posterName = item.userName.ifBlank { "Student" }
@@ -311,7 +304,7 @@ fun ItemDetailsScreen(
                             text = if (isOwner) "You ($posterName)" else posterName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = SpartanNavy
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -340,7 +333,7 @@ fun ItemDetailsScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Delete this report?", fontWeight = FontWeight.Bold) },
             text = {
                 Text("This removes \"${item.itemName}\" for everyone. It can't be undone.")
@@ -357,7 +350,7 @@ fun ItemDetailsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = MutedText)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         )
@@ -368,19 +361,19 @@ fun ItemDetailsScreen(
 private fun MyClaimNotice(claim: Claim) {
     val (background, foreground, message) = when (claim.status) {
         Claim.APPROVED -> Triple(
-            FoundGreenBg,
+            MaterialTheme.colorScheme.tertiaryContainer,
             FoundGreen,
             "Your claim was approved. Message the finder to arrange the handover."
         )
 
         Claim.REJECTED -> Triple(
-            Color(0xFFFBE9EB),
+            MaterialTheme.colorScheme.errorContainer,
             SpartanRed,
             "Your claim wasn't approved by the finder."
         )
 
         else -> Triple(
-            LostAmberBg,
+            MaterialTheme.colorScheme.secondaryContainer,
             LostAmber,
             "Claim pending. The finder is reviewing your ownership details."
         )
@@ -413,7 +406,7 @@ private fun ClaimDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Claim \"$itemName\"", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -422,7 +415,7 @@ private fun ClaimDialog(
                             "what's inside, or a serial number. The finder reviews this " +
                             "before handing anything over.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 OutlinedTextField(
@@ -436,7 +429,7 @@ private fun ClaimDialog(
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = spartanFieldColors()
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors()
                 )
 
                 OutlinedTextField(
@@ -447,7 +440,7 @@ private fun ClaimDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = spartanFieldColors()
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors()
                 )
 
                 if (error != null) {
@@ -474,7 +467,7 @@ private fun ClaimDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = MutedText)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

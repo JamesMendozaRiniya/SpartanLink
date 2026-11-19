@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,15 +46,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val ReturnedBackground = Color(0xFFF7F7F8)
-private val ReturnedWhite = Color.White
 private val ReturnedRed = Color(0xFFC8102E)
-private val ReturnedNavy = Color(0xFF17243A)
-private val ReturnedMuted = Color(0xFF777777)
-private val ReturnedBorder = Color(0xFFE1E3E8)
 private val ReturnedGreen = Color(0xFF168A45)
 private val ReturnedGreenBackground = Color(0xFFE8F5EC)
-private val ReturnedPlaceholder = Color(0xFFE5E7EF)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +59,8 @@ fun ReturnedItemsScreen(
     onBack: () -> Unit,
     onChatClick: (String) -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     val returnedChats = completedChats
         .filter { it.handoverStatus == Chat.HANDOVER_COMPLETED }
         .sortedByDescending { it.completedAt ?: 0L }
@@ -71,13 +68,13 @@ fun ReturnedItemsScreen(
     val itemsById = items.associateBy { it.itemId }
 
     Scaffold(
-        containerColor = ReturnedBackground,
+        containerColor = colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "Returned Items History",
-                        color = ReturnedNavy,
+                        color = colorScheme.onSurface,
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -91,13 +88,12 @@ fun ReturnedItemsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ReturnedWhite,
-                    titleContentColor = ReturnedNavy
+                    containerColor = colorScheme.surface,
+                    titleContentColor = colorScheme.onSurface
                 )
             )
         }
     ) { paddingValues ->
-
         when {
             isLoading -> {
                 Box(
@@ -106,7 +102,7 @@ fun ReturnedItemsScreen(
                         .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = ReturnedRed)
+                    CircularProgressIndicator(color = colorScheme.primary)
                 }
             }
 
@@ -125,27 +121,27 @@ fun ReturnedItemsScreen(
                         Surface(
                             modifier = Modifier.size(72.dp),
                             shape = CircleShape,
-                            color = Color(0xFFFBE9EB)
+                            color = colorScheme.surfaceVariant
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "📦",
-                                    style = androidx.compose.material3.MaterialTheme.typography.displaySmall
+                                    style = MaterialTheme.typography.displaySmall
                                 )
                             }
                         }
 
                         Text(
                             text = "No Returned Items Yet",
-                            color = ReturnedNavy,
+                            color = colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
-                            style = androidx.compose.material3.MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge
                         )
 
                         Text(
                             text = "Items will appear here once both users confirm that the handover is complete.",
-                            color = ReturnedMuted,
-                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                            color = colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
@@ -165,7 +161,7 @@ fun ReturnedItemsScreen(
                     item {
                         Text(
                             text = "Successfully returned items",
-                            color = ReturnedMuted,
+                            color = colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
@@ -196,6 +192,9 @@ private fun ReturnedItemCard(
     item: Item?,
     onClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDarkTheme = colorScheme.background == Color(0xFF12141B)
+
     val returnedDate = chat.completedAt?.let { timestamp ->
         SimpleDateFormat(
             "MMM dd, yyyy",
@@ -209,9 +208,9 @@ private fun ReturnedItemCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = ReturnedWhite
+            containerColor = colorScheme.surface
         ),
-        border = BorderStroke(1.dp, ReturnedBorder),
+        border = BorderStroke(1.dp, colorScheme.outline),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
@@ -228,12 +227,12 @@ private fun ReturnedItemCard(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(ReturnedPlaceholder),
+                        .background(colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "📦",
-                        style = androidx.compose.material3.MaterialTheme.typography.headlineMedium
+                        style = MaterialTheme.typography.headlineMedium
                     )
                 }
 
@@ -246,45 +245,49 @@ private fun ReturnedItemCard(
                     Text(
                         text = item?.itemName?.takeIf { it.isNotBlank() }
                             ?: chat.itemName.ifBlank { "Returned Item" },
-                        color = ReturnedNavy,
+                        color = colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
-                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium
                     )
 
                     Text(
                         text = item?.itemType ?: "Item",
-                        color = ReturnedMuted,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        color = colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
 
                     Text(
                         text = "Returned on $returnedDate",
-                        color = ReturnedMuted,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        color = colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
 
-            HorizontalDivider(color = ReturnedBorder)
+            HorizontalDivider(color = colorScheme.outline)
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = "Finder: ${chat.finderName.ifBlank { "Unknown" }}",
-                    color = ReturnedNavy,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                    color = colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium
                 )
 
                 Text(
                     text = "Owner: ${chat.ownerName.ifBlank { "Unknown" }}",
-                    color = ReturnedNavy,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                    color = colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
 
             Surface(
-                color = ReturnedGreenBackground,
+                color = if (!isDarkTheme) {
+                    ReturnedGreenBackground
+                } else {
+                    Color(0xFF183B2A)
+                },
                 shape = RoundedCornerShape(50.dp)
             ) {
                 Row(
@@ -298,14 +301,22 @@ private fun ReturnedItemCard(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = ReturnedGreen,
+                        tint = if (!isDarkTheme) {
+                            ReturnedGreen
+                        } else {
+                            Color(0xFF79D69B)
+                        },
                         modifier = Modifier.size(16.dp)
                     )
 
                     Text(
                         text = "Handover Completed",
-                        color = ReturnedGreen,
-                        style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                        color = if (!isDarkTheme) {
+                            ReturnedGreen
+                        } else {
+                            Color(0xFF79D69B)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -313,8 +324,8 @@ private fun ReturnedItemCard(
 
             Text(
                 text = "Tap to view conversation",
-                color = ReturnedRed,
-                style = androidx.compose.material3.MaterialTheme.typography.labelSmall
+                color = colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall
             )
         }
     }

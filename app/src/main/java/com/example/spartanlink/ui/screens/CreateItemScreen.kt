@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
@@ -67,13 +68,7 @@ import com.example.spartanlink.ui.components.ScreenTitleBar
 import com.example.spartanlink.ui.components.SpartanButton
 import com.example.spartanlink.ui.components.SpartanOutlinedButton
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.components.spartanFieldColors
-import com.example.spartanlink.ui.theme.FieldGray
 import com.example.spartanlink.ui.theme.FoundGreen
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.PlaceholderGray
-import com.example.spartanlink.ui.theme.ScreenBackground
-import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 import com.example.spartanlink.util.ImageUtils
@@ -142,7 +137,7 @@ fun CreateItemScreen(
     }
 
     Scaffold(
-        containerColor = ScreenBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
 
@@ -192,7 +187,7 @@ fun CreateItemScreen(
                     .fillMaxWidth()
                     .height(170.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(PlaceholderGray)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable(enabled = !isProcessingPhoto) {
                         photoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -213,7 +208,7 @@ fun CreateItemScreen(
                         Surface(
                             onClick = { photoBase64 = null },
                             shape = CircleShape,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
@@ -223,7 +218,7 @@ fun CreateItemScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Close,
                                     contentDescription = "Remove photo",
-                                    tint = SpartanNavy,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -235,14 +230,14 @@ fun CreateItemScreen(
                             Icon(
                                 imageVector = Icons.Filled.AddAPhoto,
                                 contentDescription = null,
-                                tint = MutedText
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
                                 text = "Tap to add photo (optional)",
-                                color = MutedText,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -264,7 +259,7 @@ fun CreateItemScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                colors = spartanFieldColors()
+                colors = OutlinedTextFieldDefaults.colors()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -289,7 +284,7 @@ fun CreateItemScreen(
                 minLines = 3,
                 maxLines = 6,
                 shape = RoundedCornerShape(16.dp),
-                colors = spartanFieldColors()
+                colors = OutlinedTextFieldDefaults.colors()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -324,7 +319,7 @@ fun CreateItemScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                colors = spartanFieldColors()
+                colors = OutlinedTextFieldDefaults.colors()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -340,11 +335,11 @@ fun CreateItemScreen(
                         Icon(
                             imageVector = Icons.Filled.CalendarMonth,
                             contentDescription = null,
-                            tint = FieldGray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     shape = RoundedCornerShape(16.dp),
-                    colors = spartanFieldColors()
+                    colors = OutlinedTextFieldDefaults.colors()
                 )
 
                 Box(
@@ -432,7 +427,7 @@ fun CreateItemScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel", color = MutedText)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
@@ -444,7 +439,7 @@ fun CreateItemScreen(
     if (postedId != null) {
         AlertDialog(
             onDismissRequest = {},
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             icon = {
                 Box(
                     modifier = Modifier
@@ -473,7 +468,7 @@ fun CreateItemScreen(
                     } else {
                         "It will now appear in Home."
                     },
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -483,7 +478,7 @@ fun CreateItemScreen(
             },
             dismissButton = {
                 TextButton(onClick = onBack) {
-                    Text(if (isEditing) "Close" else "Back to Home", color = MutedText)
+                    Text(if (isEditing) "Close" else "Back to Home", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         )
@@ -495,7 +490,7 @@ private fun FieldLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = MutedText,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 6.dp)
     )
 }

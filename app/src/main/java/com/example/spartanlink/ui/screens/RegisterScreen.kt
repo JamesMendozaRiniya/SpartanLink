@@ -22,9 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.example.spartanlink.viewmodel.AuthViewModel
 
 private val SpartanRed = Color(0xFFC8102E)
-private val SpartanNavy = Color(0xFF17243B)
-private val ScreenBackground = Color(0xFFF6F7FC)
-private val FieldGray = Color(0xFF777777)
+private val SpartanGreen = Color(0xFF2E7D32)
 
 @Composable
 fun RegisterScreen(
@@ -32,6 +30,8 @@ fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     onLoginClick: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -50,14 +50,13 @@ fun RegisterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground)
+            .background(colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Spacer(modifier = Modifier.height(16.dp))
-
 
         Text(
             text = if (registrationComplete) {
@@ -67,7 +66,7 @@ fun RegisterScreen(
             },
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
-            color = SpartanNavy
+            color = colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -79,17 +78,16 @@ fun RegisterScreen(
                 "Join SpartanLink and help reunite lost items with their owners."
             },
             fontSize = 14.sp,
-            color = FieldGray
+            color = colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(28.dp))
-
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White
+                containerColor = colorScheme.surface
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = 5.dp
@@ -101,10 +99,7 @@ fun RegisterScreen(
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 if (registrationComplete) {
-
-
                     Icon(
                         imageVector = if (emailVerified) {
                             Icons.Filled.CheckCircle
@@ -113,9 +108,9 @@ fun RegisterScreen(
                         },
                         contentDescription = null,
                         tint = if (emailVerified) {
-                            Color(0xFF2E7D32)
+                            SpartanGreen
                         } else {
-                            SpartanRed
+                            colorScheme.primary
                         },
                         modifier = Modifier.size(64.dp)
                     )
@@ -130,7 +125,7 @@ fun RegisterScreen(
                         },
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SpartanNavy
+                        color = colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -143,7 +138,7 @@ fun RegisterScreen(
                                 ?: "A verification link has been sent to your email address."
                         },
                         fontSize = 14.sp,
-                        color = FieldGray
+                        color = colorScheme.onSurfaceVariant
                     )
 
                     if (!emailVerified) {
@@ -152,7 +147,7 @@ fun RegisterScreen(
                         Text(
                             text = "Check your inbox and spam folder. Open the verification link before continuing.",
                             fontSize = 13.sp,
-                            color = SpartanNavy
+                            color = colorScheme.onSurface
                         )
 
                         Spacer(modifier = Modifier.height(24.dp))
@@ -172,14 +167,14 @@ fun RegisterScreen(
                             enabled = !isLoading,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = SpartanRed,
-                                contentColor = Color.White
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary
                             )
                         ) {
                             if (isLoading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = colorScheme.onPrimary,
                                     strokeWidth = 2.dp
                                 )
                             } else {
@@ -200,7 +195,7 @@ fun RegisterScreen(
                         ) {
                             Text(
                                 text = "Resend Verification Email",
-                                color = SpartanRed,
+                                color = colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -211,14 +206,11 @@ fun RegisterScreen(
 
                         Text(
                             text = errorMessage,
-                            color = MaterialTheme.colorScheme.error,
+                            color = colorScheme.error,
                             fontSize = 13.sp
                         )
                     }
-
                 } else {
-
-
                     RegisterFieldLabel("Username")
 
                     OutlinedTextField(
@@ -226,13 +218,16 @@ fun RegisterScreen(
                         onValueChange = { username = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Enter your username", color = FieldGray)
+                            Text(
+                                "Enter your username",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 Icons.Filled.Person,
                                 contentDescription = null,
-                                tint = SpartanRed
+                                tint = colorScheme.primary
                             )
                         },
                         singleLine = true,
@@ -242,7 +237,6 @@ fun RegisterScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-
                     RegisterFieldLabel("Email Address")
 
                     OutlinedTextField(
@@ -250,13 +244,16 @@ fun RegisterScreen(
                         onValueChange = { email = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Enter your email address", color = FieldGray)
+                            Text(
+                                "Enter your email address",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 Icons.Filled.Email,
                                 contentDescription = null,
-                                tint = SpartanRed
+                                tint = colorScheme.primary
                             )
                         },
                         singleLine = true,
@@ -269,7 +266,6 @@ fun RegisterScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-
                     RegisterFieldLabel("Password")
 
                     OutlinedTextField(
@@ -277,13 +273,16 @@ fun RegisterScreen(
                         onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Create a password", color = FieldGray)
+                            Text(
+                                "Create a password",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 Icons.Filled.Lock,
                                 contentDescription = null,
-                                tint = SpartanRed
+                                tint = colorScheme.primary
                             )
                         },
                         trailingIcon = {
@@ -303,7 +302,7 @@ fun RegisterScreen(
                                     } else {
                                         "Show password"
                                     },
-                                    tint = SpartanRed
+                                    tint = colorScheme.primary
                                 )
                             }
                         },
@@ -322,7 +321,6 @@ fun RegisterScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-
                     RegisterFieldLabel("Confirm Password")
 
                     OutlinedTextField(
@@ -330,20 +328,22 @@ fun RegisterScreen(
                         onValueChange = { confirmPassword = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
-                            Text("Re-enter your password", color = FieldGray)
+                            Text(
+                                "Re-enter your password",
+                                color = colorScheme.onSurfaceVariant
+                            )
                         },
                         leadingIcon = {
                             Icon(
                                 Icons.Filled.Lock,
                                 contentDescription = null,
-                                tint = SpartanRed
+                                tint = colorScheme.primary
                             )
                         },
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    confirmPasswordVisible =
-                                        !confirmPasswordVisible
+                                    confirmPasswordVisible = !confirmPasswordVisible
                                 }
                             ) {
                                 Icon(
@@ -357,7 +357,7 @@ fun RegisterScreen(
                                     } else {
                                         "Show confirm password"
                                     },
-                                    tint = SpartanRed
+                                    tint = colorScheme.primary
                                 )
                             }
                         },
@@ -380,9 +380,8 @@ fun RegisterScreen(
                         text = "Password must contain at least 6 characters.",
                         modifier = Modifier.fillMaxWidth(),
                         fontSize = 12.sp,
-                        color = FieldGray
+                        color = colorScheme.onSurfaceVariant
                     )
-
 
                     if (errorMessage != null) {
                         Spacer(modifier = Modifier.height(12.dp))
@@ -390,7 +389,11 @@ fun RegisterScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFFFEBEE)
+                            color = if (colorScheme.background == Color.White) {
+                                Color(0xFFFFEBEE)
+                            } else {
+                                Color(0xFF3A2027)
+                            }
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -399,14 +402,14 @@ fun RegisterScreen(
                                 Icon(
                                     imageVector = Icons.Filled.ErrorOutline,
                                     contentDescription = null,
-                                    tint = SpartanRed
+                                    tint = colorScheme.error
                                 )
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
                                 Text(
                                     text = errorMessage,
-                                    color = SpartanRed,
+                                    color = colorScheme.error,
                                     fontSize = 13.sp
                                 )
                             }
@@ -414,7 +417,6 @@ fun RegisterScreen(
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))
-
 
                     Button(
                         onClick = {
@@ -435,14 +437,14 @@ fun RegisterScreen(
                         enabled = !isLoading,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = SpartanRed,
-                            contentColor = Color.White
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary
                         )
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = Color.White,
+                                color = colorScheme.onPrimary,
                                 strokeWidth = 2.dp
                             )
 
@@ -463,13 +465,12 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-
         TextButton(
             onClick = onLoginClick
         ) {
             Text(
                 text = "Already have an account? Log in",
-                color = SpartanRed,
+                color = colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -481,7 +482,7 @@ fun RegisterScreen(
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 3.sp,
-            color = SpartanNavy
+            color = colorScheme.onBackground.copy(alpha = 0.55f)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -490,6 +491,8 @@ fun RegisterScreen(
 
 @Composable
 private fun RegisterFieldLabel(text: String) {
+    val colorScheme = MaterialTheme.colorScheme
+
     Text(
         text = text,
         modifier = Modifier
@@ -497,18 +500,23 @@ private fun RegisterFieldLabel(text: String) {
             .padding(bottom = 7.dp),
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
-        color = SpartanNavy
+        color = colorScheme.onSurface
     )
 }
 
 @Composable
-private fun registerFieldColors() =
-    OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = SpartanRed,
-        unfocusedBorderColor = Color(0xFFD5D8E0),
-        focusedTextColor = SpartanNavy,
-        unfocusedTextColor = SpartanNavy,
-        cursorColor = SpartanRed,
-        focusedLabelColor = SpartanRed,
-        unfocusedLabelColor = FieldGray
+private fun registerFieldColors() : TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+
+    return OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colorScheme.primary,
+        unfocusedBorderColor = colorScheme.outline,
+        focusedTextColor = colorScheme.onSurface,
+        unfocusedTextColor = colorScheme.onSurface,
+        cursorColor = colorScheme.primary,
+        focusedLabelColor = colorScheme.primary,
+        unfocusedLabelColor = colorScheme.onSurfaceVariant,
+        focusedContainerColor = colorScheme.surface,
+        unfocusedContainerColor = colorScheme.surface
     )
+}

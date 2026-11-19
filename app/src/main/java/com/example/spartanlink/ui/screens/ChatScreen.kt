@@ -48,13 +48,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.spartanlink.data.model.Chat
 import com.example.spartanlink.data.model.Message
-import com.example.spartanlink.ui.theme.BorderGray
-import com.example.spartanlink.ui.theme.MutedText
-import com.example.spartanlink.ui.theme.ScreenBackground
-import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
 
-private val ChatReceivedBubble = Color(0xFFF0F1F3)
+
 private val ChatSuccess = Color(0xFF168A45)
 private val ChatWarning = Color(0xFFB7791F)
 
@@ -109,7 +105,7 @@ fun ChatScreen(
     }
 
     Scaffold(
-        containerColor = ScreenBackground
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
 
         Column(
@@ -138,7 +134,7 @@ fun ChatScreen(
                     text = otherPersonName,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -148,8 +144,8 @@ fun ChatScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, BorderGray),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 shadowElevation = 1.dp
             ) {
                 Column(
@@ -159,7 +155,7 @@ fun ChatScreen(
                     Text(
                         text = "ABOUT THIS ITEM",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MutedText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -167,7 +163,7 @@ fun ChatScreen(
                         text = chat.itemName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = SpartanNavy
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
@@ -210,14 +206,14 @@ fun ChatScreen(
                         ) {
                             Text(
                                 text = "No messages yet",
-                                color = SpartanNavy,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
                                 text = "Start the conversation!",
-                                color = MutedText,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -259,7 +255,7 @@ fun ChatScreen(
                                     color = if (isMine) {
                                         SpartanRed
                                     } else {
-                                        ChatReceivedBubble
+                                        MaterialTheme.colorScheme.surfaceVariant
                                     }
                                 ) {
                                     Column(
@@ -291,7 +287,7 @@ fun ChatScreen(
                                             color = if (isMine) {
                                                 Color.White
                                             } else {
-                                                SpartanNavy
+                                                MaterialTheme.colorScheme.onSurface
                                             }
                                         )
                                     }
@@ -316,7 +312,7 @@ fun ChatScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
+                        containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = SpartanRed
                     ),
                     border = BorderStroke(1.dp, SpartanRed)
@@ -334,7 +330,7 @@ fun ChatScreen(
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFE8F5EC)
+                    color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
                         text = "✓  Handover completed • Item returned",
@@ -361,18 +357,18 @@ fun ChatScreen(
                     placeholder = {
                         Text(
                             text = "Type a message...",
-                            color = MutedText
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     shape = RoundedCornerShape(16.dp),
                     maxLines = 3,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = SpartanRed,
-                        unfocusedBorderColor = BorderGray,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedTextColor = SpartanNavy,
-                        unfocusedTextColor = SpartanNavy,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         cursorColor = SpartanRed
                     ),
                     keyboardOptions = KeyboardOptions(
@@ -401,8 +397,8 @@ fun ChatScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SpartanRed,
                         contentColor = Color.White,
-                        disabledContainerColor = Color(0xFFD7DAE2),
-                        disabledContentColor = Color.White
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
                     if (isSending) {
@@ -445,7 +441,7 @@ fun ChatScreen(
                         topStart = 24.dp,
                         topEnd = 24.dp
                     ),
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(
                         modifier = Modifier
@@ -462,7 +458,7 @@ fun ChatScreen(
                                 text = "Handover",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = SpartanNavy
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             Button(
@@ -471,7 +467,7 @@ fun ChatScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color.Transparent,
-                                    contentColor = SpartanNavy
+                                    contentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
                                 Text("✕")
@@ -481,8 +477,8 @@ fun ChatScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, BorderGray)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp)
@@ -491,7 +487,7 @@ fun ChatScreen(
                                     text = chat.itemName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = SpartanNavy
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
 
                                 Text(
@@ -525,7 +521,7 @@ fun ChatScreen(
                                 "Both of you must confirm. The item is marked Returned once both confirm."
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            color = MutedText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall
                         )
 
@@ -548,14 +544,14 @@ fun ChatScreen(
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = SpartanRed,
-                                disabledContainerColor = Color(0xFFD7DAE2),
-                                disabledContentColor = SpartanNavy
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         ) {
                             if (isConfirmingHandover) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.surface,
                                     strokeWidth = 2.dp
                                 )
                             } else {
@@ -585,7 +581,7 @@ fun ChatScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White
+                color = MaterialTheme.colorScheme.surface
             ) {
                 Column(
                     modifier = Modifier.padding(22.dp),
@@ -617,7 +613,7 @@ fun ChatScreen(
                     Text(
                         text = "Both of you confirmed the handover.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Button(
@@ -652,8 +648,8 @@ private fun HandoverParticipantRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, BorderGray)
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier
@@ -665,7 +661,7 @@ private fun HandoverParticipantRow(
             Surface(
                 modifier = Modifier.size(38.dp),
                 shape = RoundedCornerShape(50),
-                color = Color(0xFFFBE9EB)
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -682,14 +678,14 @@ private fun HandoverParticipantRow(
                 Text(
                     text = role,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
                     text = name,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
-                    color = SpartanNavy
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
@@ -707,11 +703,11 @@ private fun HandoverParticipantRow(
             Surface(
                 modifier = Modifier.size(26.dp),
                 shape = RoundedCornerShape(50),
-                color = if (isConfirmed) ChatSuccess else Color.White,
+                color = if (isConfirmed) ChatSuccess else MaterialTheme.colorScheme.surface,
                 border = if (isConfirmed) {
                     null
                 } else {
-                    BorderStroke(1.5.dp, Color(0xFFB8C4D8))
+                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
                 }
             ) {
                 Box(contentAlignment = Alignment.Center) {
