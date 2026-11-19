@@ -1,6 +1,7 @@
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,12 +48,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.spartanlink.data.model.Chat
 import com.example.spartanlink.data.model.Message
-import com.example.spartanlink.ui.components.ScreenTitleBar
 import com.example.spartanlink.ui.theme.BorderGray
 import com.example.spartanlink.ui.theme.MutedText
 import com.example.spartanlink.ui.theme.ScreenBackground
 import com.example.spartanlink.ui.theme.SpartanNavy
 import com.example.spartanlink.ui.theme.SpartanRed
+
+private val ChatReceivedBubble = Color(0xFFF0F1F3)
+private val ChatSuccess = Color(0xFF168A45)
+private val ChatWarning = Color(0xFFB7791F)
 
 @Composable
 fun ChatScreen(
@@ -91,8 +101,6 @@ fun ChatScreen(
         }
     }
 
-    // Show the success popup only when the handover completes
-    // while the handover panel is open.
     LaunchedEffect(isHandoverCompleted, showHandoverSheet) {
         if (isHandoverCompleted && showHandoverSheet) {
             showHandoverSheet = false
@@ -111,25 +119,48 @@ fun ChatScreen(
                 .padding(horizontal = 16.dp)
         ) {
 
-            ScreenTitleBar(
-                title = otherPersonName,
-                onBack = onBack
-            )
+            // Chat header with Spartan red back arrow
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = SpartanRed
+                    )
+                }
 
-            // Item information
+                Text(
+                    text = otherPersonName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SpartanNavy
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Item information card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, BorderGray)
+                border = BorderStroke(1.dp, BorderGray),
+                shadowElevation = 1.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "About this item",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MutedText
+                        text = "ABOUT THIS ITEM",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MutedText,
+                        fontWeight = FontWeight.Bold
                     )
 
                     Text(
@@ -138,10 +169,20 @@ fun ChatScreen(
                         fontWeight = FontWeight.Bold,
                         color = SpartanNavy
                     )
+
+                    Text(
+                        text = if (chat.chatType == Chat.CLAIM_CHAT) {
+                            "Found item"
+                        } else {
+                            "Lost item"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SpartanRed
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Conversation messages
             when {
@@ -152,9 +193,7 @@ fun ChatScreen(
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
-                            color = SpartanRed
-                        )
+                        CircularProgressIndicator(color = SpartanRed)
                     }
                 }
 
@@ -165,11 +204,23 @@ fun ChatScreen(
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "No messages yet. Start the conversation!",
-                            color = MutedText,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "No messages yet",
+                                color = SpartanNavy,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                text = "Start the conversation!",
+                                color = MutedText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
 
@@ -179,7 +230,7 @@ fun ChatScreen(
                             .fillMaxWidth()
                             .weight(1f),
                         state = listState,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
                             items = messages,
@@ -189,30 +240,33 @@ fun ChatScreen(
                             val isMine =
                                 message.senderId == currentUserId
 
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = if (isMine) {
-                                    Arrangement.End
+                                horizontalAlignment = if (isMine) {
+                                    Alignment.End
                                 } else {
-                                    Arrangement.Start
+                                    Alignment.Start
                                 }
                             ) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(0.82f),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(
+                                        topStart = 18.dp,
+                                        topEnd = 18.dp,
+                                        bottomStart = if (isMine) 18.dp else 4.dp,
+                                        bottomEnd = if (isMine) 4.dp else 18.dp
+                                    ),
                                     color = if (isMine) {
-                                        SpartanNavy
+                                        SpartanRed
                                     } else {
-                                        Color.White
-                                    },
-                                    border = if (isMine) {
-                                        null
-                                    } else {
-                                        BorderStroke(1.dp, BorderGray)
+                                        ChatReceivedBubble
                                     }
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(12.dp)
+                                        modifier = Modifier.padding(
+                                            horizontal = 14.dp,
+                                            vertical = 11.dp
+                                        )
                                     ) {
                                         Text(
                                             text = if (isMine) {
@@ -223,15 +277,13 @@ fun ChatScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isMine) {
-                                                Color.White.copy(alpha = 0.75f)
+                                                Color.White.copy(alpha = 0.8f)
                                             } else {
-                                                MutedText
+                                                SpartanRed
                                             }
                                         )
 
-                                        Spacer(
-                                            modifier = Modifier.height(4.dp)
-                                        )
+                                        Spacer(modifier = Modifier.height(5.dp))
 
                                         Text(
                                             text = message.message,
@@ -250,9 +302,9 @@ fun ChatScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Start Handover button above the message input
+            // Handover section
             if (!isHandoverCompleted) {
                 Button(
                     onClick = {
@@ -261,8 +313,8 @@ fun ChatScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
                         contentColor = SpartanRed
@@ -275,20 +327,26 @@ fun ChatScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             } else {
-                Text(
-                    text = "Handover completed • Item returned",
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 10.dp),
-                    color = Color(0xFF168A45),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                        .padding(vertical = 8.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFE8F5EC)
+                ) {
+                    Text(
+                        text = "✓  Handover completed • Item returned",
+                        modifier = Modifier.padding(12.dp),
+                        color = ChatSuccess,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
 
-            // Message input and send button
+            // Message input and Spartan red send button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -301,10 +359,22 @@ fun ChatScreen(
                     onValueChange = { messageText = it },
                     modifier = Modifier.weight(1f),
                     placeholder = {
-                        Text("Type a message...")
+                        Text(
+                            text = "Type a message...",
+                            color = MutedText
+                        )
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     maxLines = 3,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = SpartanRed,
+                        unfocusedBorderColor = BorderGray,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedTextColor = SpartanNavy,
+                        unfocusedTextColor = SpartanNavy,
+                        cursorColor = SpartanRed
+                    ),
                     keyboardOptions = KeyboardOptions(
                         imeAction = ImeAction.Send
                     ),
@@ -326,10 +396,13 @@ fun ChatScreen(
                         }
                     },
                     enabled = messageText.isNotBlank() && !isSending,
-                    modifier = Modifier.size(64.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(58.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SpartanRed
+                        containerColor = SpartanRed,
+                        contentColor = Color.White,
+                        disabledContainerColor = Color(0xFFD7DAE2),
+                        disabledContentColor = Color.White
                     )
                 ) {
                     if (isSending) {
@@ -339,14 +412,18 @@ fun ChatScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Send")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Send message",
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
         }
     }
 
-    // Handover bottom sheet
+    // Handover dialog
     if (showHandoverSheet && !isHandoverCompleted) {
         Dialog(
             onDismissRequest = {
@@ -401,7 +478,6 @@ fun ChatScreen(
                             }
                         }
 
-                        // Item details
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
@@ -425,19 +501,17 @@ fun ChatScreen(
                                         "Lost item"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF168A45)
+                                    color = SpartanRed
                                 )
                             }
                         }
 
-                        // Finder status
                         HandoverParticipantRow(
                             role = if (isFinder) "Finder (You)" else "Finder",
                             name = chat.finderName,
                             isConfirmed = chat.finderConfirmed
                         )
 
-                        // Owner status
                         HandoverParticipantRow(
                             role = if (!isFinder) "Owner (You)" else "Owner",
                             name = chat.ownerName,
@@ -458,7 +532,7 @@ fun ChatScreen(
                         if (!handoverMessage.isNullOrBlank()) {
                             Text(
                                 text = handoverMessage,
-                                color = SpartanNavy,
+                                color = SpartanRed,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -471,10 +545,10 @@ fun ChatScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = SpartanRed,
-                                disabledContainerColor = Color(0xFFD6DCE5),
+                                disabledContainerColor = Color(0xFFD7DAE2),
                                 disabledContentColor = SpartanNavy
                             )
                         ) {
@@ -501,7 +575,7 @@ fun ChatScreen(
         }
     }
 
-    // Completion success popup
+    // Handover completion dialog
     if (showCompletionDialog) {
         Dialog(
             onDismissRequest = {
@@ -518,26 +592,18 @@ fun ChatScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(68.dp),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        modifier = Modifier.size(68.dp),
+                        shape = RoundedCornerShape(50),
+                        color = ChatSuccess
                     ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xFF159B50)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "✓",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "✓",
+                                color = Color.White,
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
@@ -545,7 +611,7 @@ fun ChatScreen(
                         text = "Item returned!",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF168A45)
+                        color = ChatSuccess
                     )
 
                     Text(
@@ -561,7 +627,7 @@ fun ChatScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = SpartanRed
                         )
@@ -599,8 +665,16 @@ private fun HandoverParticipantRow(
             Surface(
                 modifier = Modifier.size(38.dp),
                 shape = RoundedCornerShape(50),
-                color = Color(0xFFE6EAF2)
-            ) {}
+                color = Color(0xFFFBE9EB)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = name.trim().firstOrNull()?.uppercase() ?: "?",
+                        color = SpartanRed,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -619,34 +693,28 @@ private fun HandoverParticipantRow(
                 )
 
                 Text(
-                    text = if (isConfirmed) "Confirmed" else "Not yet confirmed",
+                    text = if (isConfirmed) {
+                        "Confirmed"
+                    } else {
+                        "Not yet confirmed"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (isConfirmed) {
-                        Color(0xFF168A45)
-                    } else {
-                        Color(0xFFB7791F)
-                    }
+                    color = if (isConfirmed) ChatSuccess else ChatWarning
                 )
             }
 
             Surface(
                 modifier = Modifier.size(26.dp),
                 shape = RoundedCornerShape(50),
-                color = if (isConfirmed) {
-                    Color(0xFF159B50)
-                } else {
-                    Color.White
-                },
+                color = if (isConfirmed) ChatSuccess else Color.White,
                 border = if (isConfirmed) {
                     null
                 } else {
                     BorderStroke(1.5.dp, Color(0xFFB8C4D8))
                 }
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     if (isConfirmed) {
                         Text(
                             text = "✓",

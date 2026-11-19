@@ -1,26 +1,52 @@
 package com.example.spartanlink.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.spartanlink.data.model.Chat
+import com.example.spartanlink.ui.theme.BorderGray
+import com.example.spartanlink.ui.theme.MutedText
+import com.example.spartanlink.ui.theme.SpartanNavy
+import com.example.spartanlink.ui.theme.SpartanRed
+
+private val MessagesBackground = Color(0xFFF7F7F8)
+private val MessagesLightRed = Color(0xFFFBE9EB)
+private val MessagesPreviewGray = Color(0xFF737373)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,47 +59,164 @@ fun LostItemMessagesScreen(
     onChatClick: (String) -> Unit
 ) {
     Scaffold(
+        containerColor = MessagesBackground,
         topBar = {
             TopAppBar(
-                title = { Text("Messages") },
+                title = {
+                    Text(
+                        text = "Messages",
+                        color = SpartanNavy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp
+                    )
+                },
                 navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("Back")
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = SpartanRed
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.White,
+                    titleContentColor = SpartanNavy
+                )
             )
         }
     ) { padding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Item heading card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, BorderGray)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(MessagesLightRed, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                            contentDescription = null,
+                            tint = SpartanRed
+                        )
+                    }
+
+                    Column {
+                        Text(
+                            text = "CONVERSATIONS ABOUT",
+                            color = MutedText,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = itemName,
+                            color = SpartanNavy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
             Text(
-                text = itemName,
-                modifier = Modifier.padding(bottom = 16.dp)
+                text = "Your conversations",
+                color = SpartanNavy,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                modifier = Modifier.padding(bottom = 12.dp)
             )
 
             when {
                 isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = SpartanRed
+                        )
+                    }
                 }
 
                 chats.isEmpty() -> {
-                    Text("No messages for this item yet.")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(68.dp),
+                                shape = CircleShape,
+                                color = MessagesLightRed
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = null,
+                                        tint = SpartanRed,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "No messages yet",
+                                color = SpartanNavy,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            )
+
+                            Text(
+                                text = "Conversations about this item will appear here.",
+                                color = MessagesPreviewGray,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
                 }
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
                             items = chats,
                             key = { it.chatId }
                         ) { chat ->
+
                             val otherUserName =
                                 if (chat.finderId == currentUserId) {
                                     chat.ownerName
@@ -86,24 +229,79 @@ fun LostItemMessagesScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         onChatClick(chat.chatId)
-                                    }
+                                    },
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color.White
+                                ),
+                                border = BorderStroke(1.dp, BorderGray),
+                                elevation = CardDefaults.cardElevation(
+                                    defaultElevation = 1.dp
+                                )
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .padding(15.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(13.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f)
+
+                                    // Participant avatar
+                                    Box(
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .background(
+                                                MessagesLightRed,
+                                                CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text(otherUserName)
+                                        Text(
+                                            text = otherUserName
+                                                .trim()
+                                                .firstOrNull()
+                                                ?.uppercase() ?: "?",
+                                            color = SpartanRed,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 19.sp
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            text = otherUserName,
+                                            color = SpartanNavy,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        )
+
                                         Text(
                                             text = chat.lastMessage.ifBlank {
                                                 "Start a conversation"
-                                            }
+                                            },
+                                            color = MessagesPreviewGray,
+                                            fontSize = 13.sp,
+                                            maxLines = 2
+                                        )
+
+                                        Text(
+                                            text = chat.itemName,
+                                            color = SpartanRed,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium
                                         )
                                     }
+
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = "Open conversation",
+                                        tint = SpartanRed,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                         }
@@ -113,4 +311,3 @@ fun LostItemMessagesScreen(
         }
     }
 }
-
