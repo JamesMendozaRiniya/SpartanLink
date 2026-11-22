@@ -55,7 +55,6 @@ import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.TypeBadge
 import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.theme.FoundGreen
 import com.example.spartanlink.ui.theme.LostAmber
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
@@ -106,7 +105,7 @@ fun ItemDetailsScreen(
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            color = SpartanRed
+                            color = MaterialTheme.colorScheme.primary
                         )
                     } else {
                         Text(
@@ -431,7 +430,7 @@ fun ItemDetailsScreen(
                 ) {
                     Text(
                         "Delete",
-                        color = SpartanRed,
+                        color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -455,22 +454,24 @@ fun ItemDetailsScreen(
 
 @Composable
 private fun MyClaimNotice(claim: Claim) {
+    val colors = MaterialTheme.colorScheme
+
     val (background, foreground, message) = when (claim.status) {
         Claim.APPROVED -> Triple(
-            MaterialTheme.colorScheme.tertiaryContainer,
-            FoundGreen,
+            colors.primaryContainer,
+            colors.onPrimaryContainer,
             "Your claim was approved. Message the finder to arrange the handover."
         )
 
         Claim.REJECTED -> Triple(
-            MaterialTheme.colorScheme.errorContainer,
-            SpartanRed,
+            colors.errorContainer,
+            colors.onErrorContainer,
             "Your claim wasn't approved by the finder."
         )
 
         else -> Triple(
-            MaterialTheme.colorScheme.secondaryContainer,
-            LostAmber,
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
             "Claim pending. The finder is reviewing your ownership details."
         )
     }
@@ -583,7 +584,7 @@ private fun ClaimDialog(
             ) {
                 Text(
                     "Submit Claim",
-                    color = SpartanRed,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             }
