@@ -1,8 +1,6 @@
-
 package com.example.spartanlink.navigation
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.clickable
@@ -79,23 +78,7 @@ import com.example.spartanlink.viewmodel.ClaimViewModel
 import com.example.spartanlink.viewmodel.ItemViewModel
 import com.google.firebase.auth.FirebaseAuth
 
-private const val SCREEN_ANIMATION_DURATION = 250
-
-private const val TAB_FADE_OUT_DURATION = 90
-private const val TAB_FADE_IN_DURATION = 210
-
-private val TAB_ROUTES = setOf(
-    "items",
-    "createItem",
-    "claimsHub"
-)
-
-private fun String?.isTabRoute(): Boolean =
-    this in TAB_ROUTES
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
-    initialState.destination.route.isTabRoute() &&
-            targetState.destination.route.isTabRoute()
+private const val SCREEN_ANIMATION_DURATION = 300
 
 @Composable
 fun AppNavigation(
@@ -128,7 +111,11 @@ fun AppNavigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute.isTabRoute()
+    val showBottomBar = currentRoute in setOf(
+        "items",
+        "createItem",
+        "claimsHub"
+    )
 
     CompositionLocalProvider(LocalIsOnline provides isOnline) {
         Scaffold(
@@ -176,100 +163,105 @@ fun AppNavigation(
                     .consumeWindowInsets(innerPadding),
 
                 enterTransition = {
-                    if (isTabSwitch()) {
-                        fadeIn(
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_IN_DURATION,
-                                delayMillis = TAB_FADE_OUT_DURATION
-                            )
-                        ) + scaleIn(
-                            initialScale = 0.96f,
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_IN_DURATION,
-                                delayMillis = TAB_FADE_OUT_DURATION
-                            )
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth ->
+                            fullWidth * 35 / 100
+                        },
+                        animationSpec = tween(
+                            durationMillis = SCREEN_ANIMATION_DURATION,
+                            easing = FastOutSlowInEasing
                         )
-                    } else {
-                        slideInHorizontally(
-                            initialOffsetX = { fullWidth -> fullWidth },
-                            animationSpec = tween(
-                                durationMillis = SCREEN_ANIMATION_DURATION,
-                                easing = FastOutSlowInEasing
+                    ) +
+                            fadeIn(
+                                animationSpec = tween(
+                                    durationMillis = 240,
+                                    easing = FastOutSlowInEasing
+                                )
+                            ) +
+                            scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = tween(
+                                    durationMillis = SCREEN_ANIMATION_DURATION,
+                                    easing = FastOutSlowInEasing
+                                )
                             )
-                        ) + fadeIn(
-                            animationSpec = tween(200)
-                        )
-                    }
                 },
 
                 exitTransition = {
-                    if (isTabSwitch()) {
-                        fadeOut(
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_OUT_DURATION
-                            )
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth ->
+                            -fullWidth * 35 / 100
+                        },
+                        animationSpec = tween(
+                            durationMillis = SCREEN_ANIMATION_DURATION,
+                            easing = FastOutSlowInEasing
                         )
-                    } else {
-                        slideOutHorizontally(
-                            targetOffsetX = { fullWidth -> -fullWidth },
-                            animationSpec = tween(
-                                durationMillis = SCREEN_ANIMATION_DURATION,
-                                easing = FastOutSlowInEasing
+                    ) +
+                            fadeOut(
+                                animationSpec = tween(
+                                    durationMillis = 220,
+                                    easing = FastOutSlowInEasing
+                                )
+                            ) +
+                            scaleOut(
+                                targetScale = 0.98f,
+                                animationSpec = tween(
+                                    durationMillis = SCREEN_ANIMATION_DURATION,
+                                    easing = FastOutSlowInEasing
+                                )
                             )
-                        ) + fadeOut(
-                            animationSpec = tween(200)
-                        )
-                    }
                 },
 
                 popEnterTransition = {
-                    if (isTabSwitch()) {
-                        fadeIn(
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_IN_DURATION,
-                                delayMillis = TAB_FADE_OUT_DURATION
-                            )
-                        ) + scaleIn(
-                            initialScale = 0.96f,
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_IN_DURATION,
-                                delayMillis = TAB_FADE_OUT_DURATION
-                            )
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth ->
+                            -fullWidth * 35 / 100
+                        },
+                        animationSpec = tween(
+                            durationMillis = SCREEN_ANIMATION_DURATION,
+                            easing = FastOutSlowInEasing
                         )
-                    } else {
-                        slideInHorizontally(
-                            initialOffsetX = { fullWidth -> -fullWidth },
-                            animationSpec = tween(
-                                durationMillis = SCREEN_ANIMATION_DURATION,
-                                easing = FastOutSlowInEasing
+                    ) +
+                            fadeIn(
+                                animationSpec = tween(
+                                    durationMillis = 240,
+                                    easing = FastOutSlowInEasing
+                                )
+                            ) +
+                            scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = tween(
+                                    durationMillis = SCREEN_ANIMATION_DURATION,
+                                    easing = FastOutSlowInEasing
+                                )
                             )
-                        ) + fadeIn(
-                            animationSpec = tween(200)
-                        )
-                    }
                 },
 
                 popExitTransition = {
-                    if (isTabSwitch()) {
-                        fadeOut(
-                            animationSpec = tween(
-                                durationMillis = TAB_FADE_OUT_DURATION
-                            )
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth ->
+                            fullWidth * 35 / 100
+                        },
+                        animationSpec = tween(
+                            durationMillis = SCREEN_ANIMATION_DURATION,
+                            easing = FastOutSlowInEasing
                         )
-                    } else {
-                        slideOutHorizontally(
-                            targetOffsetX = { fullWidth -> fullWidth },
-                            animationSpec = tween(
-                                durationMillis = SCREEN_ANIMATION_DURATION,
-                                easing = FastOutSlowInEasing
+                    ) +
+                            fadeOut(
+                                animationSpec = tween(
+                                    durationMillis = 220,
+                                    easing = FastOutSlowInEasing
+                                )
+                            ) +
+                            scaleOut(
+                                targetScale = 0.98f,
+                                animationSpec = tween(
+                                    durationMillis = SCREEN_ANIMATION_DURATION,
+                                    easing = FastOutSlowInEasing
+                                )
                             )
-                        ) + fadeOut(
-                            animationSpec = tween(200)
-                        )
-                    }
                 }
             ) {
-
 
                 composable("welcome") {
                     WelcomeScreen(
@@ -278,7 +270,6 @@ fun AppNavigation(
                         }
                     )
                 }
-
 
                 composable("login") {
                     LoginScreen(
@@ -300,7 +291,6 @@ fun AppNavigation(
                     )
                 }
 
-
                 composable("forgotPassword") {
                     ForgotPasswordScreen(
                         initialResetCode = null,
@@ -312,7 +302,6 @@ fun AppNavigation(
                     )
                 }
 
-
                 composable("resetPassword") {
                     ForgotPasswordScreen(
                         initialResetCode = initialResetCode,
@@ -323,7 +312,6 @@ fun AppNavigation(
                         }
                     )
                 }
-
 
                 composable("register") {
                     RegisterScreen(
@@ -346,7 +334,6 @@ fun AppNavigation(
                         }
                     )
                 }
-
 
                 composable("settings") {
                     if (authViewModel.isUserLoggedIn()) {
@@ -384,7 +371,6 @@ fun AppNavigation(
                         }
                     }
                 }
-
 
                 composable("items") {
                     RequireLogin(authViewModel, navController) {
@@ -431,7 +417,6 @@ fun AppNavigation(
                     }
                 }
 
-
                 composable("claimsHub") {
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
@@ -467,7 +452,6 @@ fun AppNavigation(
                     }
                 }
 
-
                 composable("returnedItemsHistory") {
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
@@ -488,7 +472,6 @@ fun AppNavigation(
                         )
                     }
                 }
-
 
                 composable("createItem") {
                     RequireLogin(authViewModel, navController) {
@@ -518,7 +501,6 @@ fun AppNavigation(
                         )
                     }
                 }
-
 
                 composable(
                     route = "editItem/{itemId}",
@@ -570,7 +552,6 @@ fun AppNavigation(
                         }
                     }
                 }
-
 
                 composable(
                     route = "itemDetails/{itemId}",
@@ -903,7 +884,6 @@ fun AppNavigation(
     }
 }
 
-
 @Composable
 private fun SpartanBottomNavigationBar(
     currentRoute: String?,
@@ -1019,7 +999,6 @@ private fun SpartanBottomNavigationBar(
         }
     }
 }
-
 
 @Composable
 private fun RequireLogin(

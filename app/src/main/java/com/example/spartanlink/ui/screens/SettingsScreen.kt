@@ -1,4 +1,3 @@
-
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -179,7 +178,6 @@ fun SettingsScreen(
                     googleLinkMessage =
                         "Unsupported Google account credential."
                 }
-
             } catch (e: GetCredentialCancellationException) {
                 googleLoading = false
             } catch (e: GetCredentialException) {
@@ -262,7 +260,6 @@ fun SettingsScreen(
                     googleLinkMessage =
                         "Unsupported Google account credential."
                 }
-
             } catch (e: GetCredentialCancellationException) {
                 googleLoading = false
             } catch (e: GetCredentialException) {
@@ -468,7 +465,7 @@ fun SettingsScreen(
                     ) {
                         SettingsPasswordField(
                             label = "Current Password",
-                            placeholder = "Required to change email or password",
+                            placeholder = "Enter current password",
                             value = currentPassword,
                             onValueChange = { currentPassword = it },
                             visible = currentPasswordVisible,
@@ -477,11 +474,11 @@ fun SettingsScreen(
                             }
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         SettingsPasswordField(
                             label = "New Password",
-                            placeholder = "Leave blank to keep current password",
+                            placeholder = "Enter new password",
                             value = newPassword,
                             onValueChange = { newPassword = it },
                             visible = newPasswordVisible,
@@ -490,11 +487,11 @@ fun SettingsScreen(
                             }
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         SettingsPasswordField(
                             label = "Confirm New Password",
-                            placeholder = "Re-enter your new password",
+                            placeholder = "Confirm new password",
                             value = confirmPassword,
                             onValueChange = { confirmPassword = it },
                             visible = confirmPasswordVisible,
@@ -951,7 +948,7 @@ private fun SettingsSectionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(18.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -993,7 +990,7 @@ private fun SettingsSectionCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             content()
         }
@@ -1033,7 +1030,9 @@ private fun SettingsPasswordField(
         placeholder = {
             Text(
                 placeholder,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+                maxLines = 1
             )
         },
         leadingIcon = {

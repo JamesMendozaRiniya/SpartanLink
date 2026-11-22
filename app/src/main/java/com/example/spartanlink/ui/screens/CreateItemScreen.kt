@@ -4,6 +4,9 @@ package com.example.spartanlink.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -365,7 +368,11 @@ fun CreateItemScreen(
                 SectionLabel("Category")
 
                 Text(
-                    text = "Choose the category that best describes the item.",
+                    text = if (category.isBlank()) {
+                        "Choose a category. Tap it again to clear your selection."
+                    } else {
+                        "Selected: $category. Tap it again to deselect."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -386,7 +393,13 @@ fun CreateItemScreen(
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     performAppHaptic(context)
-                                    category = option
+
+                                    category = if (category == option) {
+                                        ""
+                                    } else {
+                                        option
+                                    }
+
                                     errorMessage = null
                                 }
                             )
@@ -818,18 +831,66 @@ private fun CategoryOption(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 94.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) {
+    val animatedContainerColor by animateColorAsState(
+        targetValue = if (selected) {
             colors.primaryContainer
         } else {
             colors.surfaceVariant
         },
+        animationSpec = tween(
+            durationMillis = 220,
+            easing = FastOutSlowInEasing
+        ),
+        label = "categoryContainerColor"
+    )
+
+    val animatedBorderColor by animateColorAsState(
+        targetValue = if (selected) {
+            colors.primary
+        } else {
+            colors.outline
+        },
+        animationSpec = tween(
+            durationMillis = 220,
+            easing = FastOutSlowInEasing
+        ),
+        label = "categoryBorderColor"
+    )
+
+    val animatedIconTint by animateColorAsState(
+        targetValue = if (selected) {
+            colors.onPrimaryContainer
+        } else {
+            colors.onSurface
+        },
+        animationSpec = tween(
+            durationMillis = 220,
+            easing = FastOutSlowInEasing
+        ),
+        label = "categoryIconTint"
+    )
+
+    val animatedTextColor by animateColorAsState(
+        targetValue = if (selected) {
+            colors.onPrimaryContainer
+        } else {
+            colors.onSurface
+        },
+        animationSpec = tween(
+            durationMillis = 220,
+            easing = FastOutSlowInEasing
+        ),
+        label = "categoryTextColor"
+    )
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 94.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = animatedContainerColor,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) colors.primary else colors.outline
+            color = animatedBorderColor
         )
     ) {
         Box(
@@ -861,11 +922,7 @@ private fun CategoryOption(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (selected) {
-                            colors.onPrimaryContainer
-                        } else {
-                            colors.onSurface
-                        },
+                        tint = animatedIconTint,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -875,11 +932,7 @@ private fun CategoryOption(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) {
-                        colors.onPrimaryContainer
-                    } else {
-                        colors.onSurface
-                    },
+                    color = animatedTextColor,
                     fontWeight = if (selected) {
                         FontWeight.Bold
                     } else {
