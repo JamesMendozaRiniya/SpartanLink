@@ -1,6 +1,6 @@
+
 package com.example.spartanlink.ui.screens
 
-import com.example.spartanlink.ui.components.ConnectionBanner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,17 +39,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.spartanlink.data.model.Claim
 import com.example.spartanlink.data.model.Item
 import com.example.spartanlink.ui.components.AvatarCircle
+import com.example.spartanlink.ui.components.ConnectionBanner
 import com.example.spartanlink.ui.components.ItemPhoto
 import com.example.spartanlink.ui.components.SpartanButton
 import com.example.spartanlink.ui.components.SpartanOutlinedButton
+import com.example.spartanlink.ui.components.SpartanScreenBackground
 import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.TypeBadge
+import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.ui.components.rememberMessageHost
 import com.example.spartanlink.ui.theme.FoundGreen
 import com.example.spartanlink.ui.theme.LostAmber
@@ -71,259 +75,330 @@ fun ItemDetailsScreen(
     snackbarMessage: String? = null,
     onSnackbarShown: () -> Unit = {}
 ) {
-    var showClaimDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
-    val snackbarHostState = rememberMessageHost(snackbarMessage, onSnackbarShown)
+    var showClaimDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showDeleteDialog by remember {
+        mutableStateOf(false)
+    }
+
+    val snackbarHostState =
+        rememberMessageHost(snackbarMessage, onSnackbarShown)
 
     if (item == null) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(color = SpartanRed)
-                } else {
-                    Text(
-                        text = "This item is no longer available.",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+        SpartanScreenBackground {
+            Scaffold(
+                containerColor = Color.Transparent,
+                snackbarHost = {
+                    SnackbarHost(snackbarHostState)
+                }
+            ) { padding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = SpartanRed
+                        )
+                    } else {
+                        Text(
+                            text = "This item is no longer available.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    SpartanButton(
-                        text = "Go Back",
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth(0.6f)
-                    )
+                        SpartanButton(
+                            text = "Go Back",
+                            onClick = {
+                                performAppHaptic(context)
+                                onBack()
+                            },
+                            modifier = Modifier.fillMaxWidth(0.6f)
+                        )
+                    }
                 }
             }
         }
+
         return
     }
 
     val isOwner = item.userId == currentUserId
     val isAvailable = item.status == Item.AVAILABLE
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (isOwner) {
-                    if (item.itemType == Item.FOUND) {
-                        SpartanButton(
-                            text = "View Claims",
-                            onClick = onViewClaims,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+    SpartanScreenBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(snackbarHostState)
+            },
+            bottomBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isOwner) {
+                        if (item.itemType == Item.FOUND) {
+                            SpartanButton(
+                                text = "View Claims",
+                                onClick = {
+                                    performAppHaptic(context)
+                                    onViewClaims()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            SpartanButton(
+                                text = "View Messages",
+                                onClick = {
+                                    performAppHaptic(context)
+                                    onOpenMessages()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (isAvailable) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                SpartanOutlinedButton(
+                                    text = "Edit",
+                                    onClick = {
+                                        performAppHaptic(context)
+                                        onEdit()
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                SpartanOutlinedButton(
+                                    text = "Delete",
+                                    onClick = {
+                                        performAppHaptic(context)
+                                        showDeleteDialog = true
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    } else if (item.itemType == Item.FOUND) {
+                        when {
+                            myClaim?.status == Claim.APPROVED ||
+                                    myClaim?.status == Claim.PENDING -> SpartanButton(
+                                text = "Message Finder",
+                                onClick = {
+                                    performAppHaptic(context)
+                                    onOpenMessages()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            myClaim?.status == Claim.REJECTED -> SpartanButton(
+                                text = "Claim Rejected",
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            isAvailable -> SpartanButton(
+                                text = "Claim Item",
+                                onClick = {
+                                    performAppHaptic(context)
+                                    showClaimDialog = true
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            else -> SpartanButton(
+                                text = "No Longer Available",
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     } else {
                         SpartanButton(
-                            text = "View Messages",
-                            onClick = onOpenMessages,
+                            text = if (isAvailable) {
+                                "Contact Owner"
+                            } else {
+                                "No Longer Available"
+                            },
+                            onClick = {
+                                performAppHaptic(context)
+                                onOpenMessages()
+                            },
+                            enabled = isAvailable,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                }
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+            ) {
+                ConnectionBanner()
 
-                    if (isAvailable) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SpartanOutlinedButton(
-                                text = "Edit",
-                                onClick = onEdit,
-                                modifier = Modifier.weight(1f)
-                            )
+                Box(
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    ItemPhoto(
+                        base64 = item.photoBase64,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                            .clip(RoundedCornerShape(20.dp)),
+                        requestedSize = 900
+                    )
 
-                            SpartanOutlinedButton(
-                                text = "Delete",
-                                onClick = { showDeleteDialog = true },
-                                modifier = Modifier.weight(1f)
+                    Surface(
+                        onClick = {
+                            performAppHaptic(context)
+                            onBack()
+                        },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface.copy(
+                            alpha = 0.92f
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                            .size(40.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
-                } else if (item.itemType == Item.FOUND) {
-                    when {
-                        myClaim?.status == Claim.APPROVED ||
-                                myClaim?.status == Claim.PENDING -> SpartanButton(
-                            text = "Message Finder",
-                            onClick = onOpenMessages,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        myClaim?.status == Claim.REJECTED -> SpartanButton(
-                            text = "Claim Rejected",
-                            onClick = {},
-                            enabled = false,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        isAvailable -> SpartanButton(
-                            text = "Claim Item",
-                            onClick = { showClaimDialog = true },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        else -> SpartanButton(
-                            text = "No Longer Available",
-                            onClick = {},
-                            enabled = false,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                } else {
-                    SpartanButton(
-                        text = if (isAvailable) "Contact Owner" else "No Longer Available",
-                        onClick = onOpenMessages,
-                        enabled = isAvailable,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
-            }
-        }
-    ) { padding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-        ) {
+                Spacer(modifier = Modifier.height(16.dp))
 
-            ConnectionBanner()
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TypeBadge(item.itemType)
+                    StatusBadge(item.status)
+                }
 
-            Box(modifier = Modifier.padding(top = 8.dp)) {
-                ItemPhoto(
-                    base64 = item.photoBase64,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(240.dp)
-                        .clip(RoundedCornerShape(20.dp)),
-                    requestedSize = 900
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = item.itemName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Surface(
-                    onClick = onBack,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
-                        .size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
+                Spacer(modifier = Modifier.height(4.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "${item.location} · ${DateUtils.formatDate(item.dateReported)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TypeBadge(item.itemType)
-                StatusBadge(item.status)
-            }
+                Spacer(modifier = Modifier.height(2.dp))
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Category: ${item.category}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-            Text(
-                text = item.itemName,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "${item.location} · ${DateUtils.formatDate(item.dateReported)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "Category: ${item.category}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = item.description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvatarCircle(item.userName)
-
-                    Spacer(modifier = Modifier.size(12.dp))
-
-                    Column {
-                        Text(
-                            text = "Posted by",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        val posterName = item.userName.ifBlank { "Student" }
-
-                        Text(
-                            text = if (isOwner) "You ($posterName)" else posterName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            if (!isOwner && myClaim != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                MyClaimNotice(myClaim)
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = item.description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AvatarCircle(item.userName)
+
+                        Spacer(modifier = Modifier.size(12.dp))
+
+                        Column {
+                            Text(
+                                text = "Posted by",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            val posterName = item.userName.ifBlank {
+                                "Student"
+                            }
+
+                            Text(
+                                text = if (isOwner) {
+                                    "You ($posterName)"
+                                } else {
+                                    posterName
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+
+                if (!isOwner && myClaim != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    MyClaimNotice(myClaim)
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 
     if (showClaimDialog) {
         ClaimDialog(
             itemName = item.itemName,
-            onDismiss = { showClaimDialog = false },
+            onDismiss = {
+                performAppHaptic(context)
+                showClaimDialog = false
+            },
             onSubmit = { description, contact ->
+                performAppHaptic(context)
                 showClaimDialog = false
                 onSubmitClaim(description, contact)
             }
@@ -332,11 +407,20 @@ fun ItemDetailsScreen(
 
     if (showDeleteDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Delete this report?", fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    "Delete this report?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
-                Text("This removes \"${item.itemName}\" for everyone. It can't be undone.")
+                Text(
+                    "This removes \"${item.itemName}\" for everyone. It can't be undone."
+                )
             },
             confirmButton = {
                 TextButton(
@@ -345,12 +429,24 @@ fun ItemDetailsScreen(
                         onDelete()
                     }
                 ) {
-                    Text("Delete", color = SpartanRed, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Delete",
+                        color = SpartanRed,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(
+                    onClick = {
+                        performAppHaptic(context)
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text(
+                        "Cancel",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         )
@@ -400,16 +496,31 @@ private fun ClaimDialog(
     onDismiss: () -> Unit,
     onSubmit: (description: String, contactNumber: String) -> Unit
 ) {
-    var details by remember { mutableStateOf("") }
-    var contact by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var details by remember {
+        mutableStateOf("")
+    }
+
+    var contact by remember {
+        mutableStateOf("")
+    }
+
+    var error by remember {
+        mutableStateOf<String?>(null)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Claim \"$itemName\"", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                "Claim \"$itemName\"",
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
                     text = "Describe details only the owner would know, like marks, " +
                             "what's inside, or a serial number. The finder reviews this " +
@@ -424,7 +535,9 @@ private fun ClaimDialog(
                         details = it.take(500)
                         error = null
                     },
-                    label = { Text("Ownership details") },
+                    label = {
+                        Text("Ownership details")
+                    },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
@@ -434,10 +547,16 @@ private fun ClaimDialog(
 
                 OutlinedTextField(
                     value = contact,
-                    onValueChange = { contact = it.take(20) },
-                    label = { Text("Contact number (optional)") },
+                    onValueChange = {
+                        contact = it.take(20)
+                    },
+                    label = {
+                        Text("Contact number (optional)")
+                    },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors()
@@ -462,12 +581,19 @@ private fun ClaimDialog(
                     }
                 }
             ) {
-                Text("Submit Claim", color = SpartanRed, fontWeight = FontWeight.Bold)
+                Text(
+                    "Submit Claim",
+                    color = SpartanRed,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Cancel",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     )

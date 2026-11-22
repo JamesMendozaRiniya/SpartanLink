@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -6,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,19 +20,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.spartanlink.R
+import com.example.spartanlink.ui.components.performAppHaptic
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun WelcomeScreen(
     onGetStarted: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
 
     val infiniteTransition = rememberInfiniteTransition(
         label = "welcomeAnimations"
@@ -49,6 +61,19 @@ fun WelcomeScreen(
         label = "mascotFloat"
     )
 
+    val mascotScale by infiniteTransition.animateFloat(
+        initialValue = 0.985f,
+        targetValue = 1.015f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 2400,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "mascotBreathing"
+    )
+
     val underlineOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 130f,
@@ -60,6 +85,32 @@ fun WelcomeScreen(
             repeatMode = RepeatMode.Reverse
         ),
         label = "underlineMovement"
+    )
+
+    val sparkleProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 3200,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sparkleAnimation"
+    )
+
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.10f,
+        targetValue = 0.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 2600,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "mascotGlow"
     )
 
     Box(
@@ -134,17 +185,115 @@ fun WelcomeScreen(
                 )
             }
 
-            Image(
-                painter = painterResource(
-                    id = R.drawable.spartan_mascot
-                ),
-                contentDescription = "SpartanLink Spartan mascot",
-                modifier = Modifier
-                    .size(285.dp)
-                    .graphicsLayer {
-                        translationY = mascotOffset.dp.toPx()
+            Box(
+                modifier = Modifier.size(285.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    colorScheme.primary.copy(
+                                        alpha = glowAlpha
+                                    ),
+                                    colorScheme.primary.copy(
+                                        alpha = glowAlpha * 0.35f
+                                    ),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+
+                Canvas(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    val gold = Color(0xFFD6A52A)
+                    val sparklePositions = listOf(
+                        Offset(0.16f, 0.22f),
+                        Offset(0.82f, 0.17f),
+                        Offset(0.10f, 0.57f),
+                        Offset(0.90f, 0.61f),
+                        Offset(0.22f, 0.85f),
+                        Offset(0.78f, 0.88f)
+                    )
+
+                    sparklePositions.forEachIndexed { index, position ->
+                        val angle = sparkleProgress +
+                                index * 1.05f
+
+                        val movementX = cos(angle) * 5f
+                        val movementY = sin(angle) * 5f
+
+                        val center = Offset(
+                            x = size.width * position.x + movementX,
+                            y = size.height * position.y + movementY
+                        )
+
+                        val alpha = (
+                                0.35f +
+                                        0.55f *
+                                        ((sin(angle) + 1f) / 2f)
+                                ).coerceIn(0f, 1f)
+
+                        val radius = if (index % 2 == 0) {
+                            5.dp.toPx()
+                        } else {
+                            3.dp.toPx()
+                        }
+
+                        drawCircle(
+                            color = gold.copy(alpha = alpha),
+                            radius = radius * 0.45f,
+                            center = center
+                        )
+
+                        drawLine(
+                            color = gold.copy(alpha = alpha),
+                            start = Offset(
+                                center.x,
+                                center.y - radius * 1.8f
+                            ),
+                            end = Offset(
+                                center.x,
+                                center.y + radius * 1.8f
+                            ),
+                            strokeWidth = 1.5.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+
+                        drawLine(
+                            color = gold.copy(alpha = alpha),
+                            start = Offset(
+                                center.x - radius * 1.8f,
+                                center.y
+                            ),
+                            end = Offset(
+                                center.x + radius * 1.8f,
+                                center.y
+                            ),
+                            strokeWidth = 1.5.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
                     }
-            )
+                }
+
+                Image(
+                    painter = painterResource(
+                        id = R.drawable.spartan_mascot
+                    ),
+                    contentDescription = "SpartanLink Spartan mascot",
+                    modifier = Modifier
+                        .size(285.dp)
+                        .graphicsLayer {
+                            translationY = mascotOffset.dp.toPx()
+                            scaleX = mascotScale
+                            scaleY = mascotScale
+                        }
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -168,8 +317,12 @@ fun WelcomeScreen(
                 )
             }
 
+
             Button(
-                onClick = onGetStarted,
+                onClick = {
+                    performAppHaptic(context)
+                    onGetStarted()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)

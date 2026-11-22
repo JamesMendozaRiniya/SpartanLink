@@ -1,5 +1,12 @@
+
 package com.example.spartanlink.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,27 +31,30 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.example.spartanlink.ui.components.ScreenHeader
+import com.example.spartanlink.ui.components.SpartanScreenBackground
+import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.viewmodel.AuthViewModel
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
-private val SpartanRed = Color(0xFFC8102E)
-private val SuccessGreen = Color(0xFF2E7D32)
-
 private const val WEB_CLIENT_ID =
     "384425172555-f5qf95et0n5ucuqumomifbq6gpct1s7s.apps.googleusercontent.com"
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     authViewModel: AuthViewModel,
     onLogoutClick: () -> Unit,
     darkModeEnabled: Boolean = false,
-    onDarkModeChange: (Boolean) -> Unit = {}
+    onDarkModeChange: (Boolean) -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
 
     val credentialManager = remember {
         CredentialManager.create(context)
@@ -110,6 +120,8 @@ fun SettingsScreen(
                 "Unable to load your account email. Please try again."
             return
         }
+
+        performAppHaptic(context)
 
         scope.launch {
             googleLoading = true
@@ -267,470 +279,516 @@ fun SettingsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-
-
-        Box(
-            modifier = Modifier
-                .size(76.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
+    SpartanScreenBackground {
+        Column(
+            modifier = Modifier.fillMaxSize()
         ) {
-            Icon(
-                imageVector = Icons.Filled.Settings,
-                contentDescription = "Settings",
-                tint = SpartanRed,
-                modifier = Modifier.size(38.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Account Settings",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = "Manage your SpartanLink account",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-
-        SettingsSectionCard(
-            title = "Profile Information",
-            subtitle = "Update your personal account details",
-            icon = Icons.Filled.Person
-        ) {
-            SettingsFieldLabel("Username")
-
-            OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text("Enter your username", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Filled.Person,
-                        contentDescription = null,
-                        tint = SpartanRed
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = settingsFieldColors()
+            ScreenHeader(
+                title = "Account Settings",
+                subtitle = "Manage your SpartanLink account",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                onBack = {
+                    performAppHaptic(context)
+                    onBack()
+                }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsFieldLabel("Email Address")
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
-                    if (hasPasswordProvider) email = it
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = hasPasswordProvider,
-                placeholder = {
-                    Text("Enter your email address", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Filled.Email,
-                        contentDescription = null,
-                        tint = SpartanRed
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = settingsFieldColors()
-            )
-
-            if (!hasPasswordProvider) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Your email is managed through your Google account.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        SettingsSectionCard(
-            title = "Appearance",
-            subtitle = "Customize how SpartanLink looks",
-            icon = Icons.Filled.Palette
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Dark Mode",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (darkModeEnabled) {
-                            "Dark appearance is enabled"
-                        } else {
-                            "Use the light red-and-white appearance"
-                        },
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .background(
+                            color = colors.surface,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = colors.primary,
+                        modifier = Modifier.size(38.dp)
                     )
                 }
 
-                Switch(
-                    checked = darkModeEnabled,
-                    onCheckedChange = onDarkModeChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = SpartanRed
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        if (hasPasswordProvider) {
-            SettingsSectionCard(
-                title = "Password & Security",
-                subtitle = "Change your password securely",
-                icon = Icons.Filled.Lock
-            ) {
-                SettingsPasswordField(
-                    label = "Current Password",
-                    placeholder = "Required to change email or password",
-                    value = currentPassword,
-                    onValueChange = { currentPassword = it },
-                    visible = currentPasswordVisible,
-                    onVisibilityChange = {
-                        currentPasswordVisible = it
-                    }
-                )
-
                 Spacer(modifier = Modifier.height(16.dp))
-
-                SettingsPasswordField(
-                    label = "New Password",
-                    placeholder = "Leave blank to keep current password",
-                    value = newPassword,
-                    onValueChange = { newPassword = it },
-                    visible = newPasswordVisible,
-                    onVisibilityChange = {
-                        newPasswordVisible = it
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                SettingsPasswordField(
-                    label = "Confirm New Password",
-                    placeholder = "Re-enter your new password",
-                    value = confirmPassword,
-                    onValueChange = { confirmPassword = it },
-                    visible = confirmPasswordVisible,
-                    onVisibilityChange = {
-                        confirmPasswordVisible = it
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-
-
-        SettingsSectionCard(
-            title = "Google Account",
-            subtitle = "Manage your Google sign-in connection",
-            icon = Icons.Filled.AccountCircle
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = if (isGoogleLinked) {
-                        Icons.Filled.CheckCircle
-                    } else {
-                        Icons.Filled.Info
-                    },
-                    contentDescription = null,
-                    tint = if (isGoogleLinked) {
-                        SuccessGreen
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(22.dp)
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
 
                 Text(
-                    text = if (isGoogleLinked) {
-                        "Google account connected"
-                    } else {
-                        "Google account not connected"
-                    },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "Your Account",
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface
                 )
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = if (isGoogleLinked) {
-                    "Your Google account is connected to SpartanLink."
-                } else {
-                    "Connect your Google account to enable Google sign-in."
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedButton(
-                onClick = { linkGoogleAccount() },
-                enabled = !isLoading && !googleLoading && !isGoogleLinked,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
-                    containerColor = Color.Transparent,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+                Text(
+                    text = "Manage your personal information and preferences",
+                    fontSize = 13.sp,
+                    color = colors.onSurfaceVariant
                 )
-            ) {
-                if (googleLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = SpartanRed
-                    )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("Connecting to Google...")
-                } else {
-                    Icon(
-                        imageVector = if (isGoogleLinked) {
-                            Icons.Filled.CheckCircle
-                        } else {
-                            Icons.Filled.Link
+                SettingsSectionCard(
+                    title = "Profile Information",
+                    subtitle = "Update your personal account details",
+                    icon = Icons.Filled.Person
+                ) {
+                    SettingsFieldLabel("Username")
+
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(
+                                "Enter your username",
+                                color = colors.onSurfaceVariant
+                            )
                         },
-                        contentDescription = null
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Person,
+                                contentDescription = null,
+                                tint = colors.primary
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = settingsFieldColors()
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    SettingsFieldLabel("Email Address")
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = {
+                            if (hasPasswordProvider) email = it
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = hasPasswordProvider,
+                        placeholder = {
+                            Text(
+                                "Enter your email address",
+                                color = colors.onSurfaceVariant
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Email,
+                                contentDescription = null,
+                                tint = colors.primary
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = settingsFieldColors()
+                    )
+
+                    AnimatedVisibility(
+                        visible = !hasPasswordProvider,
+                        enter = fadeIn() + slideInVertically { -it / 3 },
+                        exit = fadeOut() + slideOutVertically { -it / 3 }
+                    ) {
+                        Text(
+                            text = "Your email is managed through your Google account.",
+                            modifier = Modifier.padding(top = 8.dp),
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                SettingsSectionCard(
+                    title = "Appearance",
+                    subtitle = "Customize how SpartanLink looks",
+                    icon = Icons.Filled.Palette
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Dark Mode",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onSurface
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = if (darkModeEnabled) {
+                                    "Dark appearance is enabled"
+                                } else {
+                                    "Use the light red-and-white appearance"
+                                },
+                                fontSize = 12.sp,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+
+                        Switch(
+                            checked = darkModeEnabled,
+                            onCheckedChange = {
+                                performAppHaptic(context)
+                                onDarkModeChange(it)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary,
+                                checkedBorderColor = colors.primary
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                if (hasPasswordProvider) {
+                    SettingsSectionCard(
+                        title = "Password & Security",
+                        subtitle = "Change your password securely",
+                        icon = Icons.Filled.Lock
+                    ) {
+                        SettingsPasswordField(
+                            label = "Current Password",
+                            placeholder = "Required to change email or password",
+                            value = currentPassword,
+                            onValueChange = { currentPassword = it },
+                            visible = currentPasswordVisible,
+                            onVisibilityChange = {
+                                currentPasswordVisible = it
+                            }
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        SettingsPasswordField(
+                            label = "New Password",
+                            placeholder = "Leave blank to keep current password",
+                            value = newPassword,
+                            onValueChange = { newPassword = it },
+                            visible = newPasswordVisible,
+                            onVisibilityChange = {
+                                newPasswordVisible = it
+                            }
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        SettingsPasswordField(
+                            label = "Confirm New Password",
+                            placeholder = "Re-enter your new password",
+                            value = confirmPassword,
+                            onValueChange = { confirmPassword = it },
+                            visible = confirmPasswordVisible,
+                            onVisibilityChange = {
+                                confirmPasswordVisible = it
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+                }
+
+                SettingsSectionCard(
+                    title = "Google Account",
+                    subtitle = "Manage your Google sign-in connection",
+                    icon = Icons.Filled.AccountCircle
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (isGoogleLinked) {
+                                Icons.Filled.CheckCircle
+                            } else {
+                                Icons.Filled.Info
+                            },
+                            contentDescription = null,
+                            tint = if (isGoogleLinked) {
+                                colors.tertiary
+                            } else {
+                                colors.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Text(
+                            text = if (isGoogleLinked) {
+                                "Google account connected"
+                            } else {
+                                "Google account not connected"
+                            },
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
                         text = if (isGoogleLinked) {
-                            "Google Account Connected"
+                            "Your Google account is connected to SpartanLink."
                         } else {
-                            "Link Google Account"
+                            "Connect your Google account to enable Google sign-in."
                         },
-                        fontWeight = FontWeight.SemiBold
+                        color = colors.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedButton(
+                        onClick = { linkGoogleAccount() },
+                        enabled = !isLoading && !googleLoading && !isGoogleLinked,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = colors.onSurface,
+                            disabledContentColor = colors.onSurface,
+                            containerColor = Color.Transparent,
+                            disabledContainerColor = colors.surfaceVariant
+                        )
+                    ) {
+                        if (googleLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.primary
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Text("Connecting to Google...")
+                        } else {
+                            Icon(
+                                imageVector = if (isGoogleLinked) {
+                                    Icons.Filled.CheckCircle
+                                } else {
+                                    Icons.Filled.Link
+                                },
+                                contentDescription = null
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Text(
+                                text = if (isGoogleLinked) {
+                                    "Google Account Connected"
+                                } else {
+                                    "Link Google Account"
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = googleLinkMessage != null,
+                        enter = fadeIn() + slideInVertically { it / 3 },
+                        exit = fadeOut() + slideOutVertically { it / 3 }
+                    ) {
+                        Text(
+                            text = googleLinkMessage.orEmpty(),
+                            modifier = Modifier.padding(top = 10.dp),
+                            color = colors.error,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = isLoading,
+                    enter = fadeIn() + slideInVertically { it / 3 },
+                    exit = fadeOut() + slideOutVertically { it / 3 }
+                ) {
+                    CircularProgressIndicator(
+                        color = colors.primary,
+                        modifier = Modifier
+                            .padding(top = 18.dp)
+                            .size(28.dp)
                     )
                 }
-            }
 
-            if (googleLinkMessage != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+                AnimatedVisibility(
+                    visible = errorMessage != null,
+                    enter = fadeIn() + slideInVertically { it / 3 },
+                    exit = fadeOut() + slideOutVertically { it / 3 }
+                ) {
+                    errorMessage?.let {
+                        SettingsMessage(
+                            message = it,
+                            isError = true
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = successMessage != null,
+                    enter = fadeIn() + slideInVertically { it / 3 },
+                    exit = fadeOut() + slideOutVertically { it / 3 }
+                ) {
+                    successMessage?.let {
+                        SettingsMessage(
+                            message = it,
+                            isError = false
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                Button(
+                    onClick = {
+                        performAppHaptic(context)
+
+                        val emailChanged =
+                            hasPasswordProvider &&
+                                    email.trim() != userProfile?.email.orEmpty()
+
+                        if (emailChanged) {
+                            authViewModel.updateEmail(
+                                newEmail = email,
+                                currentPassword = currentPassword
+                            ) {}
+                        } else {
+                            authViewModel.updateUserProfile(
+                                username = username,
+                                currentPassword = currentPassword,
+                                newPassword = newPassword,
+                                confirmPassword = confirmPassword
+                            ) {}
+                        }
+                    },
+                    enabled = !isLoading && !googleLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Save,
+                        contentDescription = null
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = if (isLoading) "Saving..." else "Save Changes",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        performAppHaptic(context)
+                        onLogoutClick()
+                    },
+                    enabled = !isLoading && !googleLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colors.onSurface
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Logout,
+                        contentDescription = null
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = "Log Out",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        performAppHaptic(context)
+                        deletePassword = ""
+                        deletePasswordVisible = false
+                        googleLinkMessage = null
+                        showDeleteDialog = true
+                    },
+                    enabled = !isLoading && !googleLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colors.primary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteForever,
+                        contentDescription = null
+                    )
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Text(
+                        text = "Delete Account",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = googleLinkMessage!!,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 13.sp
+                    text = "SPARTANLINK",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.sp,
+                    color = colors.onSurface
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
-
-
-        if (isLoading) {
-            Spacer(modifier = Modifier.height(18.dp))
-
-            CircularProgressIndicator(
-                color = SpartanRed,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-
-        if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(14.dp))
-
-            SettingsMessage(
-                message = errorMessage,
-                isError = true
-            )
-        }
-
-        if (successMessage != null) {
-            Spacer(modifier = Modifier.height(14.dp))
-
-            SettingsMessage(
-                message = successMessage,
-                isError = false
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-
-        Button(
-            onClick = {
-                val emailChanged =
-                    hasPasswordProvider &&
-                            email.trim() != userProfile?.email.orEmpty()
-
-                if (emailChanged) {
-                    authViewModel.updateEmail(
-                        newEmail = email,
-                        currentPassword = currentPassword
-                    ) {}
-                } else {
-                    authViewModel.updateUserProfile(
-                        username = username,
-                        currentPassword = currentPassword,
-                        newPassword = newPassword,
-                        confirmPassword = confirmPassword
-                    ) {}
-                }
-            },
-            enabled = !isLoading && !googleLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SpartanRed,
-                contentColor = Color.White
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Save,
-                contentDescription = null
-            )
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Text(
-                text = if (isLoading) "Saving..." else "Save Changes",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-
-        OutlinedButton(
-            onClick = onLogoutClick,
-            enabled = !isLoading && !googleLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSurface
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Logout,
-                contentDescription = null
-            )
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Text(
-                text = "Log Out",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-
-        OutlinedButton(
-            onClick = {
-                deletePassword = ""
-                deletePasswordVisible = false
-                googleLinkMessage = null
-                showDeleteDialog = true
-            },
-            enabled = !isLoading && !googleLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = SpartanRed
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Filled.DeleteForever,
-                contentDescription = null
-            )
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Text(
-                text = "Delete Account",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        Text(
-            text = "SPARTANLINK",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 3.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
     }
-
 
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = {
                 if (!isLoading && !googleLoading) {
+                    performAppHaptic(context)
                     showDeleteDialog = false
                     deletePassword = ""
                     googleLinkMessage = null
@@ -740,14 +798,14 @@ fun SettingsScreen(
                 Icon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,
-                    tint = SpartanRed,
+                    tint = colors.primary,
                     modifier = Modifier.size(32.dp)
                 )
             },
             title = {
                 Text(
                     text = "Delete Account?",
-                    color = SpartanRed,
+                    color = colors.primary,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -793,7 +851,7 @@ fun SettingsScreen(
                                         } else {
                                             "Show password"
                                         },
-                                        tint = SpartanRed
+                                        tint = colors.primary
                                     )
                                 }
                             },
@@ -802,12 +860,15 @@ fun SettingsScreen(
                         )
                     }
 
-                    if (googleLinkMessage != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-
+                    AnimatedVisibility(
+                        visible = googleLinkMessage != null,
+                        enter = fadeIn() + slideInVertically { it / 3 },
+                        exit = fadeOut() + slideOutVertically { it / 3 }
+                    ) {
                         Text(
-                            text = googleLinkMessage!!,
-                            color = MaterialTheme.colorScheme.error,
+                            text = googleLinkMessage.orEmpty(),
+                            modifier = Modifier.padding(top = 12.dp),
+                            color = colors.error,
                             fontSize = 13.sp
                         )
                     }
@@ -819,6 +880,8 @@ fun SettingsScreen(
                             !googleLoading &&
                             (!hasPasswordProvider || deletePassword.isNotBlank()),
                     onClick = {
+                        performAppHaptic(context)
+
                         if (hasPasswordProvider) {
                             authViewModel.deleteAccount(deletePassword) { success ->
                                 if (success) {
@@ -838,7 +901,7 @@ fun SettingsScreen(
                             googleLoading -> "Verifying..."
                             else -> "Delete"
                         },
-                        color = SpartanRed
+                        color = colors.primary
                     )
                 }
             },
@@ -846,20 +909,23 @@ fun SettingsScreen(
                 TextButton(
                     enabled = !isLoading && !googleLoading,
                     onClick = {
+                        performAppHaptic(context)
                         showDeleteDialog = false
                         deletePassword = ""
                         googleLinkMessage = null
                     }
                 ) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Cancel",
+                        color = colors.onSurface
+                    )
                 }
             },
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = colors.surface,
             shape = RoundedCornerShape(20.dp)
         )
     }
 }
-
 
 @Composable
 private fun SettingsSectionCard(
@@ -868,11 +934,15 @@ private fun SettingsSectionCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colors.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 3.dp
@@ -890,7 +960,7 @@ private fun SettingsSectionCard(
                     modifier = Modifier
                         .size(44.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = colors.primaryContainer,
                             shape = RoundedCornerShape(12.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -898,7 +968,7 @@ private fun SettingsSectionCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = SpartanRed,
+                        tint = colors.primary,
                         modifier = Modifier.size(23.dp)
                     )
                 }
@@ -910,7 +980,7 @@ private fun SettingsSectionCard(
                         text = title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = colors.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(3.dp))
@@ -918,7 +988,7 @@ private fun SettingsSectionCard(
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
@@ -929,7 +999,6 @@ private fun SettingsSectionCard(
         }
     }
 }
-
 
 @Composable
 private fun SettingsFieldLabel(text: String) {
@@ -944,7 +1013,6 @@ private fun SettingsFieldLabel(text: String) {
     )
 }
 
-
 @Composable
 private fun SettingsPasswordField(
     label: String,
@@ -954,6 +1022,8 @@ private fun SettingsPasswordField(
     visible: Boolean,
     onVisibilityChange: (Boolean) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+
     SettingsFieldLabel(label)
 
     OutlinedTextField(
@@ -961,13 +1031,16 @@ private fun SettingsPasswordField(
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
         placeholder = {
-            Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                placeholder,
+                color = colors.onSurfaceVariant
+            )
         },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = SpartanRed
+                tint = colors.primary
             )
         },
         trailingIcon = {
@@ -987,7 +1060,7 @@ private fun SettingsPasswordField(
                     } else {
                         "Show password"
                     },
-                    tint = SpartanRed
+                    tint = colors.primary
                 )
             }
         },
@@ -1002,35 +1075,38 @@ private fun SettingsPasswordField(
     )
 }
 
-
 @Composable
 private fun settingsFieldColors() =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = SpartanRed,
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
         unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         disabledBorderColor = MaterialTheme.colorScheme.outline,
         focusedTextColor = MaterialTheme.colorScheme.onSurface,
         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
         disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        focusedLabelColor = SpartanRed,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
         unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        cursorColor = SpartanRed
+        cursorColor = MaterialTheme.colorScheme.primary
     )
-
 
 @Composable
 private fun SettingsMessage(
     message: String,
     isError: Boolean
 ) {
+    val colors = MaterialTheme.colorScheme
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .animateContentSize(),
         shape = RoundedCornerShape(12.dp),
         color = if (isError) {
-            MaterialTheme.colorScheme.errorContainer
+            colors.errorContainer
         } else {
-            MaterialTheme.colorScheme.secondaryContainer
+            colors.secondaryContainer
         }
     ) {
         Row(
@@ -1044,7 +1120,11 @@ private fun SettingsMessage(
                     Icons.Filled.CheckCircle
                 },
                 contentDescription = null,
-                tint = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                tint = if (isError) {
+                    colors.onErrorContainer
+                } else {
+                    colors.onSecondaryContainer
+                }
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -1052,7 +1132,11 @@ private fun SettingsMessage(
             Text(
                 text = message,
                 fontSize = 13.sp,
-                color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                color = if (isError) {
+                    colors.onErrorContainer
+                } else {
+                    colors.onSecondaryContainer
+                }
             )
         }
     }

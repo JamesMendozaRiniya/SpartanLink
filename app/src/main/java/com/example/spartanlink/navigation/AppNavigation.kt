@@ -1,50 +1,101 @@
+
 package com.example.spartanlink.navigation
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.google.firebase.auth.FirebaseAuth
-import com.example.spartanlink.ui.screens.WelcomeScreen
-import com.example.spartanlink.ui.screens.LoginScreen
-import com.example.spartanlink.ui.screens.RegisterScreen
-import com.example.spartanlink.ui.screens.SettingsScreen
-import com.example.spartanlink.ui.screens.ForgotPasswordScreen
+
+import com.example.spartanlink.ui.components.LocalIsOnline
+import com.example.spartanlink.ui.components.performAppHaptic
+import com.example.spartanlink.ui.screens.ChatScreen
+import com.example.spartanlink.ui.screens.ClaimsHubScreen
 import com.example.spartanlink.ui.screens.CreateItemScreen
+import com.example.spartanlink.ui.screens.ForgotPasswordScreen
 import com.example.spartanlink.ui.screens.ItemClaimsScreen
 import com.example.spartanlink.ui.screens.ItemDetailsScreen
 import com.example.spartanlink.ui.screens.ItemListScreen
-import com.example.spartanlink.ui.screens.ChatScreen
+import com.example.spartanlink.ui.screens.LoginScreen
 import com.example.spartanlink.ui.screens.LostItemMessagesScreen
+import com.example.spartanlink.ui.screens.RegisterScreen
 import com.example.spartanlink.ui.screens.ReturnedItemsScreen
-import com.example.spartanlink.ui.screens.ClaimsHubScreen
+import com.example.spartanlink.ui.screens.SettingsScreen
+import com.example.spartanlink.ui.screens.WelcomeScreen
 import com.example.spartanlink.ui.theme.SpartanRed
+import com.example.spartanlink.util.ConnectivityObserver
 import com.example.spartanlink.viewmodel.AuthViewModel
+import com.example.spartanlink.viewmodel.ChatViewModel
 import com.example.spartanlink.viewmodel.ClaimViewModel
 import com.example.spartanlink.viewmodel.ItemViewModel
-import com.example.spartanlink.viewmodel.ChatViewModel
-import com.example.spartanlink.ui.components.LocalIsOnline
-import com.example.spartanlink.util.ConnectivityObserver
+import com.google.firebase.auth.FirebaseAuth
+
+private const val SCREEN_ANIMATION_DURATION = 250
+
+private const val TAB_FADE_OUT_DURATION = 90
+private const val TAB_FADE_IN_DURATION = 210
+
+private val TAB_ROUTES = setOf(
+    "items",
+    "createItem",
+    "claimsHub"
+)
+
+private fun String?.isTabRoute(): Boolean =
+    this in TAB_ROUTES
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    initialState.destination.route.isTabRoute() &&
+            targetState.destination.route.isTabRoute()
 
 @Composable
 fun AppNavigation(
@@ -76,22 +127,39 @@ fun AppNavigation(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = currentRoute in setOf("items", "createItem", "claimsHub")
+
+    val showBottomBar = currentRoute.isTabRoute()
 
     CompositionLocalProvider(LocalIsOnline provides isOnline) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (showBottomBar) {
                     SpartanBottomNavigationBar(
                         currentRoute = currentRoute,
                         onNavigate = { route ->
                             if (currentRoute != route) {
-                                navController.navigate(route) {
-                                    popUpTo("items") {
-                                        saveState = true
+
+                                if (route == "items") {
+                                    val returnedToHome =
+                                        navController.popBackStack(
+                                            route = "items",
+                                            inclusive = false
+                                        )
+
+                                    if (!returnedToHome) {
+                                        navController.navigate("items") {
+                                            launchSingleTop = true
+                                        }
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
+                                } else {
+                                    navController.navigate(route) {
+                                        popUpTo("items") {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
                                 }
                             }
                         }
@@ -99,11 +167,109 @@ fun AppNavigation(
                 }
             }
         ) { innerPadding ->
+
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
+
+                enterTransition = {
+                    if (isTabSwitch()) {
+                        fadeIn(
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_IN_DURATION,
+                                delayMillis = TAB_FADE_OUT_DURATION
+                            )
+                        ) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_IN_DURATION,
+                                delayMillis = TAB_FADE_OUT_DURATION
+                            )
+                        )
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { fullWidth -> fullWidth },
+                            animationSpec = tween(
+                                durationMillis = SCREEN_ANIMATION_DURATION,
+                                easing = FastOutSlowInEasing
+                            )
+                        ) + fadeIn(
+                            animationSpec = tween(200)
+                        )
+                    }
+                },
+
+                exitTransition = {
+                    if (isTabSwitch()) {
+                        fadeOut(
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_OUT_DURATION
+                            )
+                        )
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> -fullWidth },
+                            animationSpec = tween(
+                                durationMillis = SCREEN_ANIMATION_DURATION,
+                                easing = FastOutSlowInEasing
+                            )
+                        ) + fadeOut(
+                            animationSpec = tween(200)
+                        )
+                    }
+                },
+
+                popEnterTransition = {
+                    if (isTabSwitch()) {
+                        fadeIn(
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_IN_DURATION,
+                                delayMillis = TAB_FADE_OUT_DURATION
+                            )
+                        ) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_IN_DURATION,
+                                delayMillis = TAB_FADE_OUT_DURATION
+                            )
+                        )
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { fullWidth -> -fullWidth },
+                            animationSpec = tween(
+                                durationMillis = SCREEN_ANIMATION_DURATION,
+                                easing = FastOutSlowInEasing
+                            )
+                        ) + fadeIn(
+                            animationSpec = tween(200)
+                        )
+                    }
+                },
+
+                popExitTransition = {
+                    if (isTabSwitch()) {
+                        fadeOut(
+                            animationSpec = tween(
+                                durationMillis = TAB_FADE_OUT_DURATION
+                            )
+                        )
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { fullWidth -> fullWidth },
+                            animationSpec = tween(
+                                durationMillis = SCREEN_ANIMATION_DURATION,
+                                easing = FastOutSlowInEasing
+                            )
+                        ) + fadeOut(
+                            animationSpec = tween(200)
+                        )
+                    }
+                }
             ) {
+
 
                 composable("welcome") {
                     WelcomeScreen(
@@ -112,6 +278,7 @@ fun AppNavigation(
                         }
                     )
                 }
+
 
                 composable("login") {
                     LoginScreen(
@@ -133,6 +300,7 @@ fun AppNavigation(
                     )
                 }
 
+
                 composable("forgotPassword") {
                     ForgotPasswordScreen(
                         initialResetCode = null,
@@ -144,6 +312,7 @@ fun AppNavigation(
                     )
                 }
 
+
                 composable("resetPassword") {
                     ForgotPasswordScreen(
                         initialResetCode = initialResetCode,
@@ -154,6 +323,7 @@ fun AppNavigation(
                         }
                     )
                 }
+
 
                 composable("register") {
                     RegisterScreen(
@@ -177,6 +347,7 @@ fun AppNavigation(
                     )
                 }
 
+
                 composable("settings") {
                     if (authViewModel.isUserLoggedIn()) {
                         SettingsScreen(
@@ -198,6 +369,9 @@ fun AppNavigation(
                                         }
                                     }
                                 }
+                            },
+                            onBack = {
+                                navController.popBackStack()
                             }
                         )
                     } else {
@@ -211,7 +385,7 @@ fun AppNavigation(
                     }
                 }
 
-                // Main dashboard
+
                 composable("items") {
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
@@ -257,7 +431,7 @@ fun AppNavigation(
                     }
                 }
 
-                // Claims, Messages, and Returned overview
+
                 composable("claimsHub") {
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
@@ -285,12 +459,15 @@ fun AppNavigation(
                             },
                             onChatClick = { chatId ->
                                 navController.navigate("chat/$chatId")
+                            },
+                            onBack = {
+                                navController.popBackStack()
                             }
                         )
                     }
                 }
 
-                // Returned Items History
+
                 composable("returnedItemsHistory") {
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
@@ -312,13 +489,14 @@ fun AppNavigation(
                     }
                 }
 
-                // Create item
+
                 composable("createItem") {
                     RequireLogin(authViewModel, navController) {
                         CreateItemScreen(
                             userId = itemViewModel.currentUserId,
                             userName = itemViewModel.currentUserName,
                             onSubmit = { item ->
+                                performAppHaptic(context)
                                 itemViewModel.createItem(item)
                             },
                             onViewItem = { itemId ->
@@ -341,7 +519,7 @@ fun AppNavigation(
                     }
                 }
 
-                // Edit item
+
                 composable(
                     route = "editItem/{itemId}",
                     arguments = listOf(
@@ -393,7 +571,7 @@ fun AppNavigation(
                     }
                 }
 
-                // Item details
+
                 composable(
                     route = "itemDetails/{itemId}",
                     arguments = listOf(
@@ -500,6 +678,7 @@ fun AppNavigation(
                             },
 
                             onDelete = {
+                                performAppHaptic(context)
                                 itemViewModel.deleteItem(itemId)
                                 navController.popBackStack()
                             },
@@ -517,7 +696,6 @@ fun AppNavigation(
                     }
                 }
 
-                // Owner's Lost-item conversation list
                 composable(
                     route = "lostItemMessages/{itemId}",
                     arguments = listOf(
@@ -578,7 +756,6 @@ fun AppNavigation(
                     }
                 }
 
-                // Item claims
                 composable(
                     route = "itemClaims/{itemId}",
                     arguments = listOf(
@@ -617,10 +794,12 @@ fun AppNavigation(
                             },
 
                             onApprove = { claim ->
+                                performAppHaptic(context)
                                 claimViewModel.approveClaim(claim)
                             },
 
                             onReject = { claim ->
+                                performAppHaptic(context)
                                 claimViewModel.rejectClaim(claim)
                             },
 
@@ -644,7 +823,6 @@ fun AppNavigation(
                     }
                 }
 
-                // Individual chat conversation
                 composable(
                     route = "chat/{chatId}",
                     arguments = listOf(
@@ -725,57 +903,123 @@ fun AppNavigation(
     }
 }
 
+
 @Composable
 private fun SpartanBottomNavigationBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit
 ) {
-    NavigationBar(
-        containerColor = Color.White,
-        contentColor = Color(0xFF17233C),
-        tonalElevation = 4.dp
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+
+    val navItems = listOf(
+        Triple("items", Icons.Default.Home, "Home"),
+        Triple("createItem", Icons.Default.Add, "Post"),
+        Triple("claimsHub", Icons.Default.Assignment, "Claims")
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.surface,
+        shadowElevation = 3.dp,
+        tonalElevation = 0.dp
     ) {
-        NavigationBarItem(
-            selected = currentRoute == "items",
-            onClick = { onNavigate("items") },
-            icon = { Text("⌂") },
-            label = { Text("Home") },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = SpartanRed,
-                selectedTextColor = SpartanRed,
-                indicatorColor = Color(0xFFFCE7EC),
-                unselectedIconColor = Color(0xFF17233C),
-                unselectedTextColor = Color(0xFF17233C)
-            )
-        )
-        NavigationBarItem(
-            selected = currentRoute == "createItem",
-            onClick = { onNavigate("createItem") },
-            icon = { Text("＋") },
-            label = { Text("Post") },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = SpartanRed,
-                selectedTextColor = SpartanRed,
-                indicatorColor = Color(0xFFFCE7EC),
-                unselectedIconColor = Color(0xFF17233C),
-                unselectedTextColor = Color(0xFF17233C)
-            )
-        )
-        NavigationBarItem(
-            selected = currentRoute == "claimsHub",
-            onClick = { onNavigate("claimsHub") },
-            icon = { Text("▤") },
-            label = { Text("Claims") },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = SpartanRed,
-                selectedTextColor = SpartanRed,
-                indicatorColor = Color(0xFFFCE7EC),
-                unselectedIconColor = Color(0xFF17233C),
-                unselectedTextColor = Color(0xFF17233C)
-            )
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(66.dp)
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            navItems.forEach { (route, icon, label) ->
+
+                val selected = currentRoute == route
+
+                val iconColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        colors.primary
+                    } else {
+                        colors.onSurfaceVariant
+                    },
+                    animationSpec = tween(200),
+                    label = "navigationIconColor"
+                )
+
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.08f else 1f,
+                    animationSpec = tween(200),
+                    label = "navigationIconScale"
+                )
+
+                val labelColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        colors.primary
+                    } else {
+                        colors.onSurfaceVariant
+                    },
+                    animationSpec = tween(200),
+                    label = "navigationLabelColor"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable {
+                            if (currentRoute != route) {
+                                performAppHaptic(context)
+                                onNavigate(route)
+                            }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .scale(iconScale),
+                        tint = iconColor
+                    )
+
+                    Spacer(modifier = Modifier.height(5.dp))
+
+                    Text(
+                        text = label,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) {
+                            FontWeight.SemiBold
+                        } else {
+                            FontWeight.Medium
+                        },
+                        color = labelColor
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    AnimatedVisibility(
+                        visible = selected,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(120))
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(
+                                width = 22.dp,
+                                height = 3.dp
+                            ),
+                            shape = CircleShape,
+                            color = colors.primary
+                        ) {}
+                    }
+                }
+            }
+        }
     }
 }
+
 
 @Composable
 private fun RequireLogin(
@@ -796,4 +1040,3 @@ private fun RequireLogin(
         }
     }
 }
-

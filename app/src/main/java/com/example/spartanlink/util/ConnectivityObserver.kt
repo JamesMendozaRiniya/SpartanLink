@@ -15,18 +15,20 @@ class ConnectivityObserver(context: Context) {
     private val manager = context.applicationContext
         .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-    private fun hasInternet(caps: NetworkCapabilities?): Boolean {
-        return caps?.hasCapability(
-            NetworkCapabilities.NET_CAPABILITY_INTERNET
-        ) == true &&
-                caps.hasCapability(
-                    NetworkCapabilities.NET_CAPABILITY_VALIDATED
-                )
+    private fun hasInternet(capabilities: NetworkCapabilities?): Boolean {
+        return capabilities?.let {
+            it.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_INTERNET
+            ) && it.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_VALIDATED
+            )
+        } ?: false
     }
 
     private fun isOnlineNow(): Boolean {
         val network = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(network)
+
         return hasInternet(capabilities)
     }
 
@@ -35,13 +37,6 @@ class ConnectivityObserver(context: Context) {
         val callback = object : ConnectivityManager.NetworkCallback() {
 
             override fun onAvailable(network: Network) {
-                val capabilities = manager.getNetworkCapabilities(network)
-                if (capabilities != null) {
-                    trySend(hasInternet(capabilities))
-                }
-            }
-
-            override fun onLost(network: Network) {
                 trySend(isOnlineNow())
             }
 
@@ -50,6 +45,10 @@ class ConnectivityObserver(context: Context) {
                 capabilities: NetworkCapabilities
             ) {
                 trySend(hasInternet(capabilities))
+            }
+
+            override fun onLost(network: Network) {
+                trySend(isOnlineNow())
             }
         }
 

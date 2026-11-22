@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.spartanlink.data.model.Claim
@@ -39,8 +41,12 @@ import com.example.spartanlink.ui.components.ClaimStatusBadge
 import com.example.spartanlink.ui.components.ScreenTitleBar
 import com.example.spartanlink.ui.components.SpartanButton
 import com.example.spartanlink.ui.components.SpartanOutlinedButton
+import com.example.spartanlink.ui.components.SpartanScreenBackground
 import com.example.spartanlink.ui.components.StatusBadge
+import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.ui.components.rememberMessageHost
+import com.example.spartanlink.ui.theme.FoundGreen
+import com.example.spartanlink.ui.theme.LostAmber
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 
@@ -56,85 +62,122 @@ fun ItemClaimsScreen(
     snackbarMessage: String? = null,
     onSnackbarShown: () -> Unit = {}
 ) {
-    var claimToApprove by remember { mutableStateOf<Claim?>(null) }
+    var claimToApprove by remember {
+        mutableStateOf<Claim?>(null)
+    }
+
+    val context = LocalContext.current
     val snackbarHostState = rememberMessageHost(snackbarMessage, onSnackbarShown)
 
     val itemIsAvailable = item?.status == Item.AVAILABLE
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp)
-        ) {
-            ScreenTitleBar(title = "Claims", onBack = onBack)
-
-            if (item != null) {
-                Row(
-                    modifier = Modifier.padding(start = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = item.itemName.uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    StatusBadge(item.status)
-                }
+    SpartanScreenBackground {
+        Scaffold(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(snackbarHostState)
             }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 20.dp)
+            ) {
+                ScreenTitleBar(
+                    title = "Claims",
+                    onBack = {
+                        performAppHaptic(context)
+                        onBack()
+                    }
+                )
 
-            when {
-                isLoading -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = SpartanRed)
-                }
-
-                claims.isEmpty() -> Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "No claims yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "When someone claims this item, you'll review it here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                else -> LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    items(items = claims, key = { it.claimId }) { claim ->
-                        ClaimCard(
-                            claim = claim,
-                            canDecide = itemIsAvailable && claim.status == Claim.PENDING,
-                            onApprove = { claimToApprove = claim },
-                            onReject = { onReject(claim) },
-                            onMessage = { onMessageClaimant(claim) }
+                if (item != null) {
+                    Row(
+                        modifier = Modifier.padding(
+                            start = 12.dp,
+                            bottom = 12.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = item.itemName.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        StatusBadge(item.status)
+                    }
+                }
+
+                when {
+                    isLoading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    claims.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "No claims yet",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = "When someone claims this item, you'll review it here.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp)
+                        ) {
+                            items(
+                                items = claims,
+                                key = { it.claimId }
+                            ) { claim ->
+                                ClaimCard(
+                                    claim = claim,
+                                    canDecide = itemIsAvailable &&
+                                            claim.status == Claim.PENDING,
+                                    onApprove = {
+                                        claimToApprove = claim
+                                    },
+                                    onReject = {
+                                        onReject(claim)
+                                    },
+                                    onMessage = {
+                                        performAppHaptic(context)
+                                        onMessageClaimant(claim)
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -142,12 +185,18 @@ fun ItemClaimsScreen(
     }
 
     val pending = claimToApprove
+
     if (pending != null) {
         AlertDialog(
-            onDismissRequest = { claimToApprove = null },
+            onDismissRequest = {
+                claimToApprove = null
+            },
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
-                Text("Approve this claim?", fontWeight = FontWeight.Bold)
+                Text(
+                    "Approve this claim?",
+                    fontWeight = FontWeight.Bold
+                )
             },
             text = {
                 Text(
@@ -162,12 +211,23 @@ fun ItemClaimsScreen(
                         onApprove(pending)
                     }
                 ) {
-                    Text("Approve", color = SpartanRed, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Approve",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { claimToApprove = null }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(
+                    onClick = {
+                        claimToApprove = null
+                    }
+                ) {
+                    Text(
+                        "Cancel",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         )
@@ -186,15 +246,24 @@ private fun ClaimCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline
+        )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AvatarCircle(claim.claimantName)
 
                 Spacer(modifier = Modifier.size(12.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
                         text = claim.claimantName,
                         style = MaterialTheme.typography.titleMedium,
@@ -234,7 +303,9 @@ private fun ClaimCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 SpartanOutlinedButton(
                     text = "Message",
                     onClick = onMessage,

@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.background
@@ -16,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.spartanlink.ui.components.performAppHaptic
 import com.google.firebase.auth.ActionCodeSettings
 import com.google.firebase.auth.FirebaseAuth
 
@@ -35,6 +38,7 @@ fun ForgotPasswordScreen(
     onBackToLogin: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
 
     var email by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
@@ -387,6 +391,8 @@ fun ForgotPasswordScreen(
                                     return@Button
                                 }
 
+                                performAppHaptic(context)
+
                                 isLoading = true
                                 message = ""
 
@@ -452,6 +458,8 @@ fun ForgotPasswordScreen(
                                     return@Button
                                 }
 
+                                performAppHaptic(context)
+
                                 isLoading = true
                                 message = ""
 
@@ -509,6 +517,8 @@ fun ForgotPasswordScreen(
                 if (isResetMode && !isCodeValid && !isLoading) {
                     TextButton(
                         onClick = {
+                            performAppHaptic(context)
+
                             isResetMode = false
                             isCodeValid = false
                             isSuccess = false
@@ -526,7 +536,10 @@ fun ForgotPasswordScreen(
                 }
 
                 TextButton(
-                    onClick = onBackToLogin,
+                    onClick = {
+                        performAppHaptic(context)
+                        onBackToLogin()
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
