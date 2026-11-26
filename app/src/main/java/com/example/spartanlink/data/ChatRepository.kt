@@ -23,12 +23,12 @@ class ChatRepository(
     private val auth = FirebaseAuth.getInstance()
     private val chatsCollection = firestore.collection("chats")
 
-    // Retrieves the registered username from users/{uid}.
+    // Retrieves the public username from publicProfiles/{uid}.
     private suspend fun getUsernameOrNull(userId: String): String? {
         if (userId.isBlank()) return null
 
         return try {
-            val document = firestore.collection("users")
+            val document = firestore.collection("publicProfiles")
                 .document(userId)
                 .get()
                 .await()
@@ -39,7 +39,7 @@ class ChatRepository(
         } catch (e: Exception) {
             Log.w(
                 "ChatRepository",
-                "Could not retrieve username for $userId",
+                "Could not retrieve public username for $userId",
                 e
             )
             null
@@ -399,7 +399,9 @@ class ChatRepository(
             }
         }
 
-    // Sends a message and updates the conversation preview atomically.
+    // Sends the message and updates the chat preview first.
+    // Notification creation is separate so notification-rule failures
+    // cannot cause the actual message to disappear.
     suspend fun sendMessage(
         chatId: String,
         senderName: String,
@@ -415,6 +417,21 @@ class ChatRepository(
         }
 
         val chatDocument = chatsCollection.document(chatId)
+
+        // Retrieve the conversation to identify the recipient.
+        val chatSnapshot = chatDocument.get().await()
+
+        val chat = chatSnapshot.toObject(Chat::class.java)
+            ?: throw Exception("Conversation not found.")
+
+        require(senderId in chat.participantIds) {
+            "You are not a participant in this conversation."
+        }
+
+        val recipientId = chat.participantIds
+            .firstOrNull { it != senderId }
+            ?: throw Exception("Message recipient not found.")
+
         val messageDocument = chatDocument
             .collection("messages")
             .document()
@@ -435,11 +452,13 @@ class ChatRepository(
             timestamp = timestamp
         )
 
-        val batch = firestore.batch()
+        // FIRST: Save the actual message and chat preview.
+        // These two writes must succeed for the message to be sent.
+        val messageBatch = firestore.batch()
 
-        batch.set(messageDocument, message)
+        messageBatch.set(messageDocument, message)
 
-        batch.update(
+        messageBatch.update(
             chatDocument,
             mapOf(
                 "lastMessage" to text,
@@ -447,7 +466,65 @@ class ChatRepository(
             )
         )
 
-        batch.commit().await()
+        messageBatch.commit().await()
+
+        Log.d(
+            "ChatRepository",
+            "Message successfully saved: ${messageDocument.id}"
+        )
+
+        // SECOND: Create the recipient notification separately.
+        // Diagnostic logs below help identify which value is rejected by Firestore Rules.
+        // If this fails, the already-saved message remains in the chat.
+        try {
+            val notificationDocument = firestore
+                .collection("users")
+                .document(recipientId)
+                .collection("notifications")
+                .document()
+
+            // Use an explicit map so Firestore field names are exact.
+            // In particular, the Boolean field must be stored as "isRead".
+            // This avoids JavaBean getter-name mapping differences for Kotlin Boolean properties.
+            val notificationData = hashMapOf<String, Any>(
+                "notificationId" to notificationDocument.id,
+                "userId" to recipientId,
+                "title" to "New message from $resolvedSenderName",
+                "message" to text,
+                "type" to "message",
+                "relatedId" to chatId,
+                "senderId" to senderId,
+                "createdAt" to timestamp,
+                "isRead" to false
+            )
+
+            Log.d(
+                "ChatRepository",
+                "NOTIFICATION_DIAGNOSTIC path=${notificationDocument.path}, " +
+                        "authUid=${auth.currentUser?.uid}, senderId=$senderId, " +
+                        "recipientId=$recipientId, chatId=$chatId, " +
+                        "chatSnapshotId=${chatSnapshot.id}, " +
+                        "participants=${chat.participantIds}, " +
+                        "fields=${notificationData.keys}, " +
+                        "createdAtRuntimeType=${timestamp::class.java.simpleName}, " +
+                        "isRead=${notificationData["isRead"]}"
+            )
+
+            notificationDocument.set(notificationData).await()
+
+            Log.i(
+                "ChatRepository",
+                "NOTIFICATION_WRITE_SUCCESS document=${notificationDocument.path}"
+            )
+        } catch (e: Exception) {
+            Log.e(
+                "ChatRepository",
+                "NOTIFICATION_WRITE_FAILED recipientId=$recipientId chatId=$chatId " +
+                        "senderId=$senderId errorType=${e::class.java.simpleName} " +
+                        "errorMessage=${e.message}",
+                e
+            )
+        }
     }
 
     // Confirms the handover for the currently logged-in participant.

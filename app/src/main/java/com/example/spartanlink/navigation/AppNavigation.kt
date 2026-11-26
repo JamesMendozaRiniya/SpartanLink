@@ -70,12 +70,14 @@ import com.example.spartanlink.ui.screens.RegisterScreen
 import com.example.spartanlink.ui.screens.ReturnedItemsScreen
 import com.example.spartanlink.ui.screens.SettingsScreen
 import com.example.spartanlink.ui.screens.WelcomeScreen
+import com.example.spartanlink.ui.screens.NotificationScreen
 import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.ConnectivityObserver
 import com.example.spartanlink.viewmodel.AuthViewModel
 import com.example.spartanlink.viewmodel.ChatViewModel
 import com.example.spartanlink.viewmodel.ClaimViewModel
 import com.example.spartanlink.viewmodel.ItemViewModel
+import com.example.spartanlink.viewmodel.NotificationViewModel
 import com.google.firebase.auth.FirebaseAuth
 
 private const val SCREEN_ANIMATION_DURATION = 300
@@ -92,6 +94,12 @@ fun AppNavigation(
     val itemViewModel: ItemViewModel = viewModel()
     val claimViewModel: ClaimViewModel = viewModel()
     val chatViewModel: ChatViewModel = viewModel()
+    val notificationViewModel: NotificationViewModel = viewModel()
+
+    val notifications by notificationViewModel.notifications.collectAsState()
+    val unreadNotificationCount by notificationViewModel.unreadCount.collectAsState()
+    val notificationsLoading by notificationViewModel.isLoading.collectAsState()
+    val notificationError by notificationViewModel.errorMessage.collectAsState()
 
     val context = LocalContext.current
     val auth = FirebaseAuth.getInstance()
@@ -408,10 +416,47 @@ fun AppNavigation(
                             onReturnedHistoryClick = {
                                 navController.navigate("returnedItemsHistory")
                             },
+                            unreadNotificationCount = unreadNotificationCount,
+                            onNotificationsClick = {
+                                navController.navigate("notifications") {
+                                    launchSingleTop = true
+                                }
+                            },
                             snackbarMessage = itemViewModel.errorMessage
                                 ?: itemViewModel.successMessage,
                             onSnackbarShown = {
                                 itemViewModel.clearMessages()
+                            }
+                        )
+                    }
+                }
+
+                composable("notifications") {
+                    RequireLogin(authViewModel, navController) {
+                        NotificationScreen(
+                            notifications = notifications,
+                            unreadCount = unreadNotificationCount,
+                            isLoading = notificationsLoading,
+                            errorMessage = notificationError,
+                            onBackClick = {
+                                navController.popBackStack()
+                            },
+                            onNotificationClick = { notification ->
+                                notificationViewModel.markAsRead(
+                                    notification.notificationId
+                                )
+
+                                if (
+                                    notification.type == "message" &&
+                                    notification.relatedId.isNotBlank()
+                                ) {
+                                    navController.navigate(
+                                        "chat/${notification.relatedId}"
+                                    )
+                                }
+                            },
+                            onMarkAllAsRead = {
+                                notificationViewModel.markAllAsRead()
                             }
                         )
                     }

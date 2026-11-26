@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,7 +58,9 @@ fun ItemListScreen(
     onSettingsClick: (() -> Unit)? = null,
     snackbarMessage: String? = null,
     onSnackbarShown: () -> Unit = {},
-    onReturnedHistoryClick: () -> Unit = {}
+    onReturnedHistoryClick: () -> Unit = {},
+    unreadNotificationCount: Int = 0,
+    onNotificationsClick: (() -> Unit)? = null
 ) {
     var showFilterSheet by remember { mutableStateOf(false) }
 
@@ -115,18 +118,54 @@ fun ItemListScreen(
                     },
                     subtitle = "Find belongings reported around campus.",
                     trailing = {
-                        if (onSettingsClick != null) {
-                            IconButton(
-                                onClick = {
-                                    performAppHaptic(context)
-                                    onSettingsClick()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (onNotificationsClick != null) {
+                                BadgedBox(
+                                    badge = {
+                                        if (unreadNotificationCount > 0) {
+                                            Badge {
+                                                Text(
+                                                    text = if (unreadNotificationCount > 99) {
+                                                        "99+"
+                                                    } else {
+                                                        unreadNotificationCount.toString()
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            performAppHaptic(context)
+                                            onNotificationsClick()
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Notifications,
+                                            contentDescription = "Notifications",
+                                            tint = colorScheme.onSurface
+                                        )
+                                    }
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Settings,
-                                    contentDescription = "Settings",
-                                    tint = colorScheme.onSurface
-                                )
+                            }
+
+                            if (onSettingsClick != null) {
+                                IconButton(
+                                    onClick = {
+                                        performAppHaptic(context)
+                                        onSettingsClick()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Settings,
+                                        contentDescription = "Settings",
+                                        tint = colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }

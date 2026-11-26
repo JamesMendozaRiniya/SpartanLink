@@ -1,19 +1,102 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // USERS
     match /users/{userId} {
+
       allow create: if request.auth != null
                     && request.auth.uid == userId
                     && request.resource.data.uid == request.auth.uid;
 
-      allow read, update: if request.auth != null
-                          && request.auth.uid == userId;
+      allow read, update, delete: if request.auth != null
+                                  && request.auth.uid == userId;
 
-      allow delete: if request.auth != null
+            // NOTIFICATIONS
+      match /notifications/{notificationId} {
+
+        // Only the recipient can read notifications.
+        allow read: if request.auth != null
                     && request.auth.uid == userId;
+
+        // A chat participant can notify the other participant in ANY valid chat.
+        // The notification is written under the recipient's own user document.
+        allow create: if request.auth != null
+                      && request.resource.data.keys().hasAll([
+                        'notificationId',
+                        'userId',
+                        'title',
+                        'message',
+                        'type',
+                        'relatedId',
+                        'senderId',
+                        'createdAt',
+                        'isRead'
+                      ])
+                      && request.resource.data.notificationId == notificationId
+                      && request.resource.data.userId == userId
+                      && request.resource.data.senderId == request.auth.uid
+                      && request.resource.data.type == 'message'
+                      && request.resource.data.relatedId is string
+                      && request.resource.data.title is string
+                      && request.resource.data.message is string
+                      && request.resource.data.createdAt is int
+                      && request.resource.data.isRead == false
+                      && userId != request.auth.uid
+                      && exists(
+                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+                      )
+                      && get(
+                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+                      ).data.participantIds is list
+                      && request.auth.uid in get(
+                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+                      ).data.participantIds
+                      && userId in get(
+                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+                      ).data.participantIds;
+
+        // Only the recipient can mark a notification as read.
+        allow update: if request.auth != null
+                      && request.auth.uid == userId
+                      && request.resource.data.diff(resource.data)
+                         .affectedKeys().hasOnly(['isRead'])
+                      && request.resource.data.isRead == true;
+
+        // Only the recipient can delete notifications.
+        allow delete: if request.auth != null
+                      && request.auth.uid == userId;
+      }
     }
 
+    // PUBLIC PROFILES
+    // Contains usernames only, not private account information.
+    match /publicProfiles/{userId} {
+
+      // Authenticated users can read public usernames.
+      allow read: if request.auth != null;
+
+      // Only the profile owner can create or update their profile.
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'username',
+          'updatedAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.username is string
+        && request.resource.data.username.size() > 0
+        && request.resource.data.username.size() <= 50
+        && request.resource.data.updatedAt is int;
+
+      // Only the profile owner can delete their profile.
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // ITEMS
     match /items/{itemId} {
 
       allow read: if request.auth != null;
@@ -27,31 +110,122 @@ service cloud.firestore {
         && request.resource.data.itemName.size() <= 100
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 1000
-        && (request.resource.data.get('photoBase64', null) == null
-            || (request.resource.data.photoBase64 is string
-                && request.resource.data.photoBase64.size() < 800000));
+        && (
+          request.resource.data.get('photoBase64', null) == null
+          || (
+            request.resource.data.photoBase64 is string
+            && request.resource.data.photoBase64.size() < 800000
+          )
+        );
 
       allow update: if request.auth != null && (
+
+        // ITEM OWNER: normal item edits and status changes,
+        // but cannot directly mark an item as Returned.
         (
           resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.itemType in ['Lost', 'Found']
-          && request.resource.data.status in ['Available', 'Claimed', 'Returned']
+          && request.resource.data.status in ['Available', 'Claimed']
           && request.resource.data.itemName is string
           && request.resource.data.itemName.size() > 0
           && request.resource.data.itemName.size() <= 100
+          && request.resource.data.description is string
           && request.resource.data.description.size() <= 1000
-          && (request.resource.data.get('photoBase64', null) == null
-              || (request.resource.data.photoBase64 is string
-                  && request.resource.data.photoBase64.size() < 800000))
+          && (
+            request.resource.data.get('photoBase64', null) == null
+            || (
+              request.resource.data.photoBase64 is string
+              && request.resource.data.photoBase64.size() < 800000
+            )
+          )
         )
+
         ||
 
+        // HANDOVER: item can become Returned only when
+        // a valid chat is completed in the same transaction.
         (
-          resource.data.get('claimedBy', null) == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && request.resource.data.status in ['Claimed', 'Returned']
+          request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['status', 'handoverChatId'])
+
+          && request.resource.data.status == 'Returned'
+          && request.resource.data.handoverChatId is string
+
+          && exists(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          )
+
+          && existsAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          )
+
+          && get(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.handoverStatus == 'Pending'
+
+          && getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.handoverStatus == 'Completed'
+
+          && getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.chatId == request.resource.data.handoverChatId
+
+          && getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.itemId == itemId
+
+          && getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.finderConfirmed == true
+
+          && getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.ownerConfirmed == true
+
+          && request.auth.uid in getAfter(
+            /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+          ).data.participantIds
+
+          && (
+            // FOUND ITEM HANDOVER
+            (
+              getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.chatType == 'Claim'
+
+              && resource.data.itemType == 'Found'
+              && resource.data.status == 'Claimed'
+              && resource.data.claimedBy == getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.ownerId
+              && resource.data.userId == getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.finderId
+            )
+
+            ||
+
+            // LOST ITEM HANDOVER
+            (
+              getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.chatType == 'Lost'
+
+              && getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.claimId == ''
+
+              && resource.data.itemType == 'Lost'
+              && resource.data.status == 'Available'
+              && resource.data.userId == getAfter(
+                /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
+              ).data.ownerId
+            )
+          )
         )
       );
 
@@ -59,17 +233,21 @@ service cloud.firestore {
                     && resource.data.userId == request.auth.uid;
     }
 
+    // CLAIMS
     match /claims/{claimId} {
 
-
       allow get: if request.auth != null
-        && (resource == null
-            || resource.data.claimantId == request.auth.uid
-            || resource.data.itemOwnerId == request.auth.uid);
+        && (
+          resource == null
+          || resource.data.claimantId == request.auth.uid
+          || resource.data.itemOwnerId == request.auth.uid
+        );
 
       allow list: if request.auth != null
-        && (resource.data.claimantId == request.auth.uid
-            || resource.data.itemOwnerId == request.auth.uid);
+        && (
+          resource.data.claimantId == request.auth.uid
+          || resource.data.itemOwnerId == request.auth.uid
+        );
 
       allow create: if request.auth != null
         && claimId == request.resource.data.itemId + '_' + request.auth.uid
@@ -78,12 +256,19 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 10
         && request.resource.data.description.size() <= 500
-        && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
-        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.userId
-             == request.resource.data.itemOwnerId
+        && exists(
+          /databases/$(database)/documents/items/$(request.resource.data.itemId)
+        )
+        && get(
+          /databases/$(database)/documents/items/$(request.resource.data.itemId)
+        ).data.userId == request.resource.data.itemOwnerId
         && request.resource.data.itemOwnerId != request.auth.uid
-        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.itemType == 'Found'
-        && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.status == 'Available';
+        && get(
+          /databases/$(database)/documents/items/$(request.resource.data.itemId)
+        ).data.itemType == 'Found'
+        && get(
+          /databases/$(database)/documents/items/$(request.resource.data.itemId)
+        ).data.status == 'Available';
 
       allow update: if request.auth != null
         && resource.data.itemOwnerId == request.auth.uid
@@ -92,6 +277,251 @@ service cloud.firestore {
 
       allow delete: if request.auth != null
                     && resource.data.claimantId == request.auth.uid;
+    }
+
+    // CHATS
+    match /chats/{chatId} {
+
+      // Only participants can read existing chats.
+      allow get: if request.auth != null
+        && (
+          resource == null
+          || request.auth.uid in resource.data.participantIds
+        );
+
+      // Only participants can list their conversations.
+      allow list: if request.auth != null
+        && request.auth.uid in resource.data.participantIds;
+
+      // Create valid Found-item claim chats OR Lost-item direct chats.
+      allow create: if request.auth != null
+        && request.resource.data.chatId == chatId
+        && request.resource.data.participantIds is list
+        && request.resource.data.participantIds.size() == 2
+        && request.resource.data.finderId != request.resource.data.ownerId
+        && request.auth.uid in request.resource.data.participantIds
+        && request.resource.data.finderId in request.resource.data.participantIds
+        && request.resource.data.ownerId in request.resource.data.participantIds
+        && (
+          // FOUND ITEM: Claim chat
+          (
+            request.resource.data.chatType == 'Claim'
+            && exists(
+              /databases/$(database)/documents/claims/$(request.resource.data.claimId)
+            )
+            && get(
+              /databases/$(database)/documents/claims/$(request.resource.data.claimId)
+            ).data.itemId == request.resource.data.itemId
+            && get(
+              /databases/$(database)/documents/claims/$(request.resource.data.claimId)
+            ).data.itemOwnerId == request.resource.data.finderId
+            && get(
+              /databases/$(database)/documents/claims/$(request.resource.data.claimId)
+            ).data.claimantId == request.resource.data.ownerId
+          )
+
+          ||
+
+          // LOST ITEM: Direct chat
+          (
+            request.resource.data.chatType == 'Lost'
+            && request.resource.data.claimId == ''
+            && request.resource.data.finderId == request.auth.uid
+            && chatId == 'lost_' + request.resource.data.itemId + '_' + request.auth.uid
+            && exists(
+              /databases/$(database)/documents/items/$(request.resource.data.itemId)
+            )
+            && get(
+              /databases/$(database)/documents/items/$(request.resource.data.itemId)
+            ).data.userId == request.resource.data.ownerId
+            && get(
+              /databases/$(database)/documents/items/$(request.resource.data.itemId)
+            ).data.itemType == 'Lost'
+            && get(
+              /databases/$(database)/documents/items/$(request.resource.data.itemId)
+            ).data.status == 'Available'
+            && get(
+              /databases/$(database)/documents/items/$(request.resource.data.itemId)
+            ).data.itemName == request.resource.data.itemName
+          )
+        );
+
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.participantIds
+        && (
+
+          // PARTICIPANT NAME REPAIR
+          (
+            request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['finderName', 'ownerName'])
+
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasAny(['finderName', 'ownerName'])
+
+            && (
+              !request.resource.data.diff(resource.data)
+                .affectedKeys().hasAny(['finderName'])
+
+              || (
+                request.resource.data.finderName is string
+                && request.resource.data.finderName
+                  == get(
+                    /databases/$(database)/documents/publicProfiles/$(resource.data.finderId)
+                  ).data.username
+              )
+            )
+
+            && (
+              !request.resource.data.diff(resource.data)
+                .affectedKeys().hasAny(['ownerName'])
+
+              || (
+                request.resource.data.ownerName is string
+                && request.resource.data.ownerName
+                  == get(
+                    /databases/$(database)/documents/publicProfiles/$(resource.data.ownerId)
+                  ).data.username
+              )
+            )
+          )
+
+          ||
+
+          // MESSAGE PREVIEW UPDATE
+          (
+            request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['lastMessage', 'lastMessageAt'])
+
+            && request.resource.data.lastMessage is string
+            && request.resource.data.lastMessage.size() <= 2000
+            && request.resource.data.lastMessageAt is int
+          )
+
+          ||
+
+          // FINDER: FIRST CONFIRMATION
+          (
+            request.auth.uid == resource.data.finderId
+            && resource.data.handoverStatus == 'Pending'
+            && resource.data.finderConfirmed == false
+            && request.resource.data.finderConfirmed == true
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['finderConfirmed'])
+          )
+
+          ||
+
+          // OWNER: FIRST CONFIRMATION
+          (
+            request.auth.uid == resource.data.ownerId
+            && resource.data.handoverStatus == 'Pending'
+            && resource.data.ownerConfirmed == false
+            && request.resource.data.ownerConfirmed == true
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['ownerConfirmed'])
+          )
+
+          ||
+
+          // FINDER: SECOND CONFIRMATION AND COMPLETION
+          (
+            request.auth.uid == resource.data.finderId
+            && resource.data.handoverStatus == 'Pending'
+            && resource.data.finderConfirmed == false
+            && resource.data.ownerConfirmed == true
+            && request.resource.data.finderConfirmed == true
+            && request.resource.data.ownerConfirmed == true
+            && request.resource.data.handoverStatus == 'Completed'
+            && request.resource.data.completedAt is int
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasAll([
+                'finderConfirmed',
+                'handoverStatus',
+                'completedAt'
+              ])
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'finderConfirmed',
+                'handoverStatus',
+                'completedAt'
+              ])
+            && getAfter(
+              /databases/$(database)/documents/items/$(resource.data.itemId)
+            ).data.status == 'Returned'
+            && getAfter(
+              /databases/$(database)/documents/items/$(resource.data.itemId)
+            ).data.handoverChatId == chatId
+          )
+
+          ||
+
+          // OWNER: SECOND CONFIRMATION AND COMPLETION
+          (
+            request.auth.uid == resource.data.ownerId
+            && resource.data.handoverStatus == 'Pending'
+            && resource.data.ownerConfirmed == false
+            && resource.data.finderConfirmed == true
+            && request.resource.data.ownerConfirmed == true
+            && request.resource.data.finderConfirmed == true
+            && request.resource.data.handoverStatus == 'Completed'
+            && request.resource.data.completedAt is int
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasAll([
+                'ownerConfirmed',
+                'handoverStatus',
+                'completedAt'
+              ])
+            && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'ownerConfirmed',
+                'handoverStatus',
+                'completedAt'
+              ])
+            && getAfter(
+              /databases/$(database)/documents/items/$(resource.data.itemId)
+            ).data.status == 'Returned'
+            && getAfter(
+              /databases/$(database)/documents/items/$(resource.data.itemId)
+            ).data.handoverChatId == chatId
+          )
+        );
+
+      allow delete: if false;
+
+      // MESSAGES
+      match /messages/{messageId} {
+
+        // Only chat participants can read messages.
+        allow read: if request.auth != null
+          && request.auth.uid in get(
+            /databases/$(database)/documents/chats/$(chatId)
+          ).data.participantIds;
+
+        // Only participants can send messages using their own UID.
+        allow create: if request.auth != null
+          && request.resource.data.messageId == messageId
+          && request.resource.data.chatId == chatId
+          && request.resource.data.senderId == request.auth.uid
+          && request.auth.uid in get(
+            /databases/$(database)/documents/chats/$(chatId)
+          ).data.participantIds
+          && request.resource.data.senderName is string
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 2000
+          && request.resource.data.timestamp is int;
+
+        allow update, delete: if false;
+      }
     }
   }
 }
