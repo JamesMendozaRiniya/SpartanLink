@@ -4,9 +4,11 @@ package com.example.spartanlink.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -134,9 +136,7 @@ fun LoginScreen(
 
     SpartanScreenBackground {
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
+            modifier = Modifier.fillMaxSize()
         ) {
             val veryCompact = maxHeight < 600.dp
             val compact = maxHeight < 700.dp
@@ -163,13 +163,7 @@ fun LoginScreen(
 
             val fieldSpacing = if (compact) 5.dp else 7.dp
 
-            val heroShape = RoundedCornerShape(
-                bottomStart = 30.dp,
-                bottomEnd = 30.dp
-            )
-
-            val heroEnd = lerp(colorScheme.primary, Color.Black, 0.30f)
-            val fieldShape = RoundedCornerShape(14.dp)
+            val bodyMinHeight = (maxHeight - heroHeight).coerceAtLeast(0.dp)
 
             Column(
                 modifier = Modifier.fillMaxSize()
@@ -178,10 +172,22 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(heroHeight)
-                        .clip(heroShape)
+                        .clip(
+                            RoundedCornerShape(
+                                bottomStart = 30.dp,
+                                bottomEnd = 30.dp
+                            )
+                        )
                         .background(
                             brush = Brush.linearGradient(
-                                listOf(colorScheme.primary, heroEnd)
+                                listOf(
+                                    colorScheme.primary,
+                                    lerp(
+                                        colorScheme.primary,
+                                        Color.Black,
+                                        0.30f
+                                    )
+                                )
                             )
                         )
                 ) {
@@ -232,310 +238,329 @@ fun LoginScreen(
                     }
                 }
 
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(horizontal = pagePadding)
-                        .padding(top = sectionSpacing),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.Center
                 ) {
-                    LoginFieldLabel("Email Address")
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = {
-                            email = it
-                            validationError = null
-                        },
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(fieldHeight)
-                            .shadow(2.dp, fieldShape),
-                        placeholder = {
-                            Text(
-                                "Enter your email address",
-                                fontSize = 13.sp,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Email,
-                                contentDescription = null,
-                                tint = colorScheme.primary
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next
-                        ),
-                        shape = fieldShape,
-                        colors = loginFieldColors()
-                    )
+                            .heightIn(min = bodyMinHeight)
+                            .padding(
+                                horizontal = pagePadding,
+                                vertical = if (compact) 20.dp else 28.dp
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        LoginFieldLabel("Email Address")
 
-                    Spacer(modifier = Modifier.height(fieldSpacing))
-
-                    LoginFieldLabel("Password")
-
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = {
-                            password = it
-                            validationError = null
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(fieldHeight)
-                            .shadow(2.dp, fieldShape),
-                        placeholder = {
-                            Text(
-                                "Enter your password",
-                                fontSize = 13.sp,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = null,
-                                tint = colorScheme.primary
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = {
-                                    passwordVisible = !passwordVisible
-                                }
-                            ) {
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = {
+                                email = it
+                                validationError = null
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(fieldHeight)
+                                .shadow(
+                                    2.dp,
+                                    RoundedCornerShape(14.dp)
+                                ),
+                            placeholder = {
+                                Text(
+                                    "Enter your email address",
+                                    fontSize = 13.sp,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            },
+                            leadingIcon = {
                                 Icon(
-                                    imageVector = if (passwordVisible) {
-                                        Icons.Filled.VisibilityOff
-                                    } else {
-                                        Icons.Filled.Visibility
-                                    },
-                                    contentDescription = if (passwordVisible) {
-                                        "Hide password"
-                                    } else {
-                                        "Show password"
-                                    },
+                                    imageVector = Icons.Filled.Email,
+                                    contentDescription = null,
                                     tint = colorScheme.primary
                                 )
-                            }
-                        },
-                        singleLine = true,
-                        visualTransformation = if (passwordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done
-                        ),
-                        shape = fieldShape,
-                        colors = loginFieldColors()
-                    )
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = loginFieldColors()
+                        )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(
+                        Spacer(modifier = Modifier.height(fieldSpacing))
+
+                        LoginFieldLabel("Password")
+
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it
+                                validationError = null
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(fieldHeight)
+                                .shadow(
+                                    2.dp,
+                                    RoundedCornerShape(14.dp)
+                                ),
+                            placeholder = {
+                                Text(
+                                    "Enter your password",
+                                    fontSize = 13.sp,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    tint = colorScheme.primary
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        passwordVisible = !passwordVisible
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) {
+                                            Icons.Filled.VisibilityOff
+                                        } else {
+                                            Icons.Filled.Visibility
+                                        },
+                                        contentDescription = if (passwordVisible) {
+                                            "Hide password"
+                                        } else {
+                                            "Show password"
+                                        },
+                                        tint = colorScheme.primary
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            visualTransformation = if (passwordVisible) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = loginFieldColors()
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    performAppHaptic(context)
+                                    onForgotPasswordClick()
+                                },
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 0.dp
+                                )
+                            ) {
+                                Text(
+                                    text = "Forgot Password?",
+                                    color = colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+
+                        val displayedError = validationError ?: errorMessage
+
+                        if (displayedError != null) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                color = colorScheme.errorContainer
+                            ) {
+                                Text(
+                                    text = displayedError,
+                                    modifier = Modifier.padding(8.dp),
+                                    color = colorScheme.onErrorContainer,
+                                    fontSize = 12.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(sectionSpacing))
+                        }
+
+                        Button(
                             onClick = {
                                 performAppHaptic(context)
-                                onForgotPasswordClick()
+                                validationError = null
+
+                                when {
+                                    email.isBlank() -> {
+                                        validationError =
+                                            "Please enter your email address."
+                                    }
+
+                                    password.isBlank() -> {
+                                        validationError =
+                                            "Please enter your password."
+                                    }
+
+                                    else -> {
+                                        authViewModel.loginUser(
+                                            email = email.trim(),
+                                            password = password
+                                        ) { success ->
+                                            if (success) {
+                                                onLoginClick()
+                                            }
+                                        }
+                                    }
+                                }
                             },
-                            contentPadding = PaddingValues(
-                                horizontal = 4.dp,
-                                vertical = 0.dp
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            enabled = !isLoading && !googleLoading,
+                            shape = RoundedCornerShape(14.dp),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 3.dp
+                            ),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary
                             )
                         ) {
-                            Text(
-                                text = "Forgot Password?",
-                                color = colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            )
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Logging in...")
+                            } else {
+                                Text(
+                                    text = "LOGIN",
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                            }
                         }
-                    }
 
-                    val displayedError = validationError ?: errorMessage
+                        Spacer(modifier = Modifier.height(sectionSpacing))
 
-                    if (displayedError != null) {
-                        Surface(
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            color = colorScheme.errorContainer
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = colorScheme.outlineVariant
+                            )
+
                             Text(
-                                text = displayedError,
-                                modifier = Modifier.padding(8.dp),
-                                color = colorScheme.onErrorContainer,
-                                fontSize = 12.sp
+                                text = "  OR  ",
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp
+                            )
+
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = colorScheme.outlineVariant
                             )
                         }
 
                         Spacer(modifier = Modifier.height(sectionSpacing))
-                    }
 
-                    Button(
-                        onClick = {
-                            performAppHaptic(context)
-                            validationError = null
-
-                            when {
-                                email.isBlank() -> {
-                                    validationError =
-                                        "Please enter your email address."
-                                }
-
-                                password.isBlank() -> {
-                                    validationError =
-                                        "Please enter your password."
-                                }
-
-                                else -> {
-                                    authViewModel.loginUser(
-                                        email = email.trim(),
-                                        password = password
-                                    ) { success ->
-                                        if (success) {
-                                            onLoginClick()
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        enabled = !isLoading && !googleLoading,
-                        shape = fieldShape,
-                        elevation = ButtonDefaults.buttonElevation(
-                            defaultElevation = 3.dp
-                        ),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colorScheme.primary,
-                            contentColor = colorScheme.onPrimary
-                        )
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Logging in...")
-                        } else {
-                            Text(
-                                text = "LOGIN",
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(sectionSpacing))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HorizontalDivider(
-                            modifier = Modifier.weight(1f),
-                            color = colorScheme.outlineVariant
-                        )
-
-                        Text(
-                            text = "  OR  ",
-                            color = colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp
-                        )
-
-                        HorizontalDivider(
-                            modifier = Modifier.weight(1f),
-                            color = colorScheme.outlineVariant
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(sectionSpacing))
-
-                    OutlinedButton(
-                        onClick = {
-                            signInWithGoogle()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        enabled = !isLoading && !googleLoading,
-                        shape = fieldShape,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = colorScheme.surface,
-                            contentColor = colorScheme.onSurface
-                        )
-                    ) {
-                        if (googleLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = colorScheme.primary
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Connecting to Google...")
-                        } else {
-                            Text(
-                                text = "Continue with Google",
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(sectionSpacing))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)
-                    ) {
-                        Text(
-                            text = "Don't have an account?",
-                            color = colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-
-                        Text(
-                            text = "Sign Up",
-                            color = colorScheme.primary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                        OutlinedButton(
+                            onClick = {
+                                signInWithGoogle()
+                            },
                             modifier = Modifier
-                                .clickable {
-                                    performAppHaptic(context)
-                                    onSignUpClick()
-                                }
-                                .padding(
-                                    start = 2.dp,
-                                    top = 8.dp,
-                                    bottom = 8.dp
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            enabled = !isLoading && !googleLoading,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = colorScheme.surface,
+                                contentColor = colorScheme.onSurface
+                            )
+                        ) {
+                            if (googleLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = colorScheme.primary
                                 )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Connecting to Google...")
+                            } else {
+                                Text(
+                                    text = "Continue with Google",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(sectionSpacing))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                2.dp,
+                                Alignment.CenterHorizontally
+                            )
+                        ) {
+                            Text(
+                                text = "Don't have an account?",
+                                color = colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp
+                            )
+
+                            Text(
+                                text = "Sign Up",
+                                color = colorScheme.primary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clickable {
+                                        performAppHaptic(context)
+                                        onSignUpClick()
+                                    }
+                                    .padding(
+                                        start = 2.dp,
+                                        top = 8.dp,
+                                        bottom = 8.dp
+                                    )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = "S P A R T A N L I N K",
+                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = "S P A R T A N L I N K",
-                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
-                    )
                 }
             }
         }

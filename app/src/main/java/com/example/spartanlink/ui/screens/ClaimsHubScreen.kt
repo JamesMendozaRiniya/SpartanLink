@@ -1,44 +1,14 @@
-
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,30 +19,41 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spartanlink.data.model.Chat
 import com.example.spartanlink.data.model.Claim
+import com.example.spartanlink.ui.components.ConnectionBanner
+import com.example.spartanlink.ui.components.ItemPhoto
 import com.example.spartanlink.ui.components.ScreenHeader
 import com.example.spartanlink.ui.components.SpartanScreenBackground
-import com.example.spartanlink.ui.components.ConnectionBanner
 
 @Composable
 fun ClaimsHubScreen(
     receivedClaims: List<Claim>,
     submittedClaims: List<Claim>,
     chats: List<Chat>,
+    currentUserId: String,
     isLoading: Boolean,
     onManageClaims: (String) -> Unit,
     onMessageClaimant: (Claim) -> Unit,
     onChatClick: (String) -> Unit,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    initialSelectedTab: Int = 0
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialSelectedTab) {
+        mutableIntStateOf(initialSelectedTab.coerceIn(0, 2))
+    }
 
     val colors = MaterialTheme.colorScheme
 
-    val activeChats = chats.filter {
+    val userChats = if (currentUserId.isBlank()) {
+        emptyList()
+    } else {
+        chats.filter { currentUserId in it.participantIds }
+    }
+
+    val activeChats = userChats.filter {
         it.handoverStatus != Chat.HANDOVER_COMPLETED
     }
 
-    val returnedChats = chats.filter {
+    val returnedChats = userChats.filter {
         it.handoverStatus == Chat.HANDOVER_COMPLETED
     }
 
@@ -87,7 +68,6 @@ fun ClaimsHubScreen(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0)
         ) { paddingValues ->
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -102,10 +82,8 @@ fun ClaimsHubScreen(
                 )
 
                 Spacer(Modifier.height(8.dp))
-
                 ConnectionBanner()
-
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
                 TabRow(
                     selectedTabIndex = selectedTab,
@@ -114,20 +92,30 @@ fun ClaimsHubScreen(
                         .padding(horizontal = 20.dp),
                     containerColor = Color.Transparent,
                     contentColor = colors.primary,
-                    indicator = { positions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(
-                                positions[selectedTab]
-                            ),
-                            color = colors.primary,
-                            height = 2.dp
-                        )
-                    },
                     divider = {
                         HorizontalDivider(
-                            color = colors.outline.copy(alpha = 0.35f),
+                            color = colors.outline.copy(alpha = 0.25f),
                             thickness = 0.7.dp
                         )
+                    },
+                    indicator = { tabPositions ->
+                        if (selectedTab < tabPositions.size) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .wrapContentSize(Alignment.BottomStart)
+                                    .offset(x = tabPositions[selectedTab].left)
+                                    .width(tabPositions[selectedTab].width)
+                                    .height(3.dp)
+                                    .background(
+                                        colors.primary,
+                                        RoundedCornerShape(
+                                            topStart = 3.dp,
+                                            topEnd = 3.dp
+                                        )
+                                    )
+                            )
+                        }
                     }
                 ) {
                     tabs.forEachIndexed { index, tab ->
@@ -140,7 +128,7 @@ fun ClaimsHubScreen(
                             Row(
                                 modifier = Modifier.padding(
                                     horizontal = 4.dp,
-                                    vertical = 13.dp
+                                    vertical = 14.dp
                                 ),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
@@ -155,7 +143,7 @@ fun ClaimsHubScreen(
                                     style = MaterialTheme.typography.labelLarge
                                 )
 
-                                Spacer(Modifier.size(6.dp))
+                                Spacer(Modifier.width(6.dp))
 
                                 Surface(
                                     shape = CircleShape,
@@ -177,7 +165,7 @@ fun ClaimsHubScreen(
                                             colors.onSurfaceVariant
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
@@ -185,9 +173,7 @@ fun ClaimsHubScreen(
                     }
                 }
 
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                ) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     if (isLoading) {
                         Column(
                             modifier = Modifier.align(Alignment.Center),
@@ -197,9 +183,7 @@ fun ClaimsHubScreen(
                                 color = colors.primary,
                                 strokeWidth = 2.5.dp
                             )
-
                             Spacer(Modifier.height(14.dp))
-
                             Text(
                                 text = "Loading your activity...",
                                 color = colors.onSurfaceVariant,
@@ -243,10 +227,7 @@ private fun ClaimsTab(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(
-            top = 12.dp,
-            bottom = 28.dp
-        ),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -260,39 +241,30 @@ private fun ClaimsTab(
         if (receivedClaims.isEmpty()) {
             item {
                 EmptyMessage(
+                    symbol = "IN",
                     title = "No claims received",
                     message = "When someone claims one of your posted items, their request will appear here."
                 )
             }
         } else {
-            items(
-                items = receivedClaims,
-                key = { it.claimId }
-            ) { claim ->
+            items(receivedClaims, key = { it.claimId }) { claim ->
                 ClaimCard(
                     claim = claim,
                     subtitle = "From: ${claim.claimantName}",
                     actionLabel = "Manage Claim",
-                    onAction = {
-                        onManageClaims(claim.itemId)
-                    },
+                    onAction = { onManageClaims(claim.itemId) },
                     secondaryLabel = "Message",
-                    onSecondaryAction = {
-                        onMessageClaimant(claim)
-                    }
+                    onSecondaryAction = { onMessageClaimant(claim) }
                 )
             }
         }
 
         item {
             Spacer(Modifier.height(8.dp))
-
             HorizontalDivider(
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
             )
-
-            Spacer(Modifier.height(12.dp))
-
+            Spacer(Modifier.height(14.dp))
             SectionHeading(
                 title = "Claims Submitted",
                 subtitle = "Requests you have sent",
@@ -303,15 +275,13 @@ private fun ClaimsTab(
         if (submittedClaims.isEmpty()) {
             item {
                 EmptyMessage(
+                    symbol = "OUT",
                     title = "No submitted claims",
                     message = "Items you submit a claim for will appear here so you can track their status."
                 )
             }
         } else {
-            items(
-                items = submittedClaims,
-                key = { it.claimId }
-            ) { claim ->
+            items(submittedClaims, key = { it.claimId }) { claim ->
                 ClaimCard(
                     claim = claim,
                     subtitle = "Your claim",
@@ -323,7 +293,6 @@ private fun ClaimsTab(
     }
 }
 
-
 @Composable
 private fun MessagesTab(
     chats: List<Chat>,
@@ -331,37 +300,30 @@ private fun MessagesTab(
 ) {
     if (chats.isEmpty()) {
         EmptyMessage(
+            symbol = "CHAT",
             title = "No conversations yet",
-            message = "Your conversations with other students will appear here."
+            message = "Your conversations with other students will appear here when you discuss a lost or found item."
         )
     } else {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(
-                top = 12.dp,
-                bottom = 28.dp
-            ),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 SectionHeading(
                     title = "Your Conversations",
-                    subtitle = "Continue discussing your items",
+                    subtitle = "Pick up where you left off",
                     count = chats.size
                 )
             }
 
-            items(
-                items = chats,
-                key = { it.chatId }
-            ) { chat ->
+            items(chats, key = { it.chatId }) { chat ->
                 ConversationCard(
                     chat = chat,
-                    onClick = {
-                        onChatClick(chat.chatId)
-                    }
+                    onClick = { onChatClick(chat.chatId) }
                 )
             }
         }
@@ -375,44 +337,101 @@ private fun ReturnedTab(
 ) {
     if (chats.isEmpty()) {
         EmptyMessage(
+            symbol = "DONE",
             title = "No returned items yet",
-            message = "Items successfully handed back to their owners will appear here."
+            message = "Once both participants confirm a handover, the completed item conversation will be saved here."
         )
     } else {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(
-                top = 12.dp,
-                bottom = 28.dp
-            ),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                ReturnedOverviewCard(count = chats.size)
+                Spacer(Modifier.height(6.dp))
                 SectionHeading(
-                    title = "Returned Items",
-                    subtitle = "Your successfully completed handovers",
+                    title = "Handover History",
+                    subtitle = "Your successfully completed exchanges",
                     count = chats.size
                 )
             }
 
-            items(
-                items = chats,
-                key = { it.chatId }
-            ) { chat ->
-                ConversationCard(
+            items(chats, key = { it.chatId }) { chat ->
+                ReturnedConversationCard(
                     chat = chat,
-                    isReturned = true,
-                    onClick = {
-                        onChatClick(chat.chatId)
-                    }
+                    onClick = { onChatClick(chat.chatId) }
                 )
             }
         }
     }
 }
 
+@Composable
+private fun ReturnedOverviewCard(count: Int) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.tertiary.copy(alpha = 0.09f)
+        ),
+        border = BorderStroke(
+            1.dp,
+            colors.tertiary.copy(alpha = 0.2f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(17.dp))
+                    .background(colors.tertiary.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "DONE",
+                    color = colors.tertiary,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Successful handovers",
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = "Items reunited with their owners",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Text(
+                text = count.toString(),
+                color = colors.tertiary,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.headlineMedium
+            )
+        }
+    }
+}
 
 @Composable
 private fun SectionHeading(
@@ -425,7 +444,7 @@ private fun SectionHeading(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 4.dp)
+            .padding(top = 5.dp, bottom = 5.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -441,7 +460,6 @@ private fun SectionHeading(
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium
                 )
-
                 Text(
                     text = subtitle,
                     color = colors.onSurfaceVariant,
@@ -468,9 +486,9 @@ private fun SectionHeading(
     }
 }
 
-
 @Composable
 private fun EmptyMessage(
+    symbol: String,
     title: String,
     message: String
 ) {
@@ -487,33 +505,29 @@ private fun EmptyMessage(
                 .fillMaxWidth()
                 .background(
                     color = colors.surface,
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(20.dp)
                 )
-                .padding(
-                    horizontal = 22.dp,
-                    vertical = 28.dp
-                ),
+                .padding(horizontal = 22.dp, vertical = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(66.dp)
                     .background(
-                        color = colors.primary.copy(alpha = 0.10f),
-                        shape = CircleShape
+                        color = colors.primary.copy(alpha = 0.09f),
+                        shape = RoundedCornerShape(22.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "—",
+                    text = symbol,
                     color = colors.primary,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineSmall
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
 
-            Spacer(Modifier.height(15.dp))
-
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = title,
                 color = colors.onSurface,
@@ -521,9 +535,7 @@ private fun EmptyMessage(
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
-
             Spacer(Modifier.height(7.dp))
-
             Text(
                 text = message,
                 color = colors.onSurfaceVariant,
@@ -533,8 +545,6 @@ private fun EmptyMessage(
         }
     }
 }
-
-
 
 @Composable
 private fun ClaimCard(
@@ -549,21 +559,12 @@ private fun ClaimCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surface
-        ),
-        border = BorderStroke(
-            1.dp,
-            colors.outline.copy(alpha = 0.4f)
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        )
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.3f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(15.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
@@ -580,7 +581,6 @@ private fun ClaimCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-
                     Text(
                         text = subtitle,
                         color = colors.onSurfaceVariant,
@@ -588,14 +588,12 @@ private fun ClaimCard(
                     )
                 }
 
-                Spacer(Modifier.size(8.dp))
-
+                Spacer(Modifier.width(8.dp))
                 ClaimStatusBadge(status = claim.status)
             }
 
             if (claim.description.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
-
                 Text(
                     text = claim.description,
                     color = colors.onSurfaceVariant,
@@ -607,7 +605,6 @@ private fun ClaimCard(
 
             if (actionLabel != null || secondaryLabel != null) {
                 Spacer(Modifier.height(15.dp))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -616,10 +613,10 @@ private fun ClaimCard(
                         Button(
                             onClick = onAction,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(
                                 horizontal = 10.dp,
-                                vertical = 10.dp
+                                vertical = 11.dp
                             ),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.primary,
@@ -638,15 +635,12 @@ private fun ClaimCard(
                         OutlinedButton(
                             onClick = onSecondaryAction,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(
                                 horizontal = 10.dp,
-                                vertical = 10.dp
+                                vertical = 11.dp
                             ),
-                            border = BorderStroke(
-                                1.dp,
-                                colors.outline
-                            ),
+                            border = BorderStroke(1.dp, colors.outline),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = colors.onSurface
                             )
@@ -664,20 +658,19 @@ private fun ClaimCard(
     }
 }
 
-
 @Composable
 private fun ClaimStatusBadge(status: String) {
     val colors = MaterialTheme.colorScheme
 
     val (backgroundColor, textColor, label) = when (status) {
         Claim.APPROVED -> Triple(
-            colors.tertiary.copy(alpha = 0.14f),
+            colors.tertiary.copy(alpha = 0.13f),
             colors.tertiary,
             "Approved"
         )
 
         Claim.REJECTED -> Triple(
-            colors.error.copy(alpha = 0.13f),
+            colors.error.copy(alpha = 0.12f),
             colors.error,
             "Rejected"
         )
@@ -706,93 +699,66 @@ private fun ClaimStatusBadge(status: String) {
     }
 }
 
-
 @Composable
 private fun ConversationCard(
     chat: Chat,
-    isReturned: Boolean = false,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val accentColor = if (isReturned) {
-        colors.tertiary
-    } else {
-        colors.primary
-    }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surface
-        ),
-        border = BorderStroke(
-            1.dp,
-            colors.outline.copy(alpha = 0.4f)
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        )
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.3f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(15.dp)
-        ) {
+        Column(modifier = Modifier.padding(15.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                ItemPhoto(
+                    base64 = chat.itemPhotoBase64,
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(accentColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isReturned) "✓" else "M",
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
+                        .size(66.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                    requestedSize = 200
+                )
 
-                Spacer(Modifier.size(12.dp))
+                Spacer(Modifier.width(12.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = chat.itemName.ifBlank {
-                            "Item Conversation"
-                        },
+                        text = chat.itemName.ifBlank { "Item Conversation" },
                         color = colors.onSurface,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-
                     Text(
-                        text = "${chat.finderName} and ${chat.ownerName}",
+                        text = conversationParticipants(chat),
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.width(8.dp))
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = accentColor.copy(alpha = 0.12f)
+                    color = colors.primary.copy(alpha = 0.1f)
                 ) {
                     Text(
-                        text = if (isReturned) "Returned" else "Active",
-                        color = accentColor,
+                        text = "Active",
+                        color = colors.primary,
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(
@@ -803,68 +769,174 @@ private fun ConversationCard(
                 }
             }
 
-            Spacer(Modifier.height(13.dp))
+            Spacer(Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "LATEST MESSAGE",
+                        color = colors.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = chat.lastMessage.ifBlank {
+                            "No messages yet. Start a conversation."
+                        },
+                        color = colors.onSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "›",
+                    color = colors.primary,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReturnedConversationCard(
+    chat: Chat,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(
+            1.dp,
+            colors.tertiary.copy(alpha = 0.22f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ItemPhoto(
+                    base64 = chat.itemPhotoBase64,
+                    modifier = Modifier
+                        .size(70.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                    requestedSize = 200
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = chat.itemName.ifBlank { "Returned Item" },
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = conversationParticipants(chat),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(11.dp),
-                color = colors.surfaceVariant.copy(alpha = 0.65f)
+                shape = RoundedCornerShape(13.dp),
+                color = colors.tertiary.copy(alpha = 0.09f)
             ) {
                 Row(
                     modifier = Modifier.padding(
-                        horizontal = 12.dp,
+                        horizontal = 13.dp,
                         vertical = 12.dp
                     ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = when {
-                            chat.lastMessage.isNotBlank() -> chat.lastMessage
-                            isReturned -> "View completed conversation"
-                            else -> "No messages yet. Start a conversation."
-                        },
-                        modifier = Modifier.weight(1f),
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(
+                                colors.tertiary.copy(alpha = 0.15f),
+                                CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "✓",
+                            color = colors.tertiary,
+                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
 
-                    Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.width(10.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Handover Completed",
+                            color = colors.tertiary,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Text(
+                            text = "Both participants confirmed the return",
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
 
                     Text(
-                        text = "›",
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleLarge
+                        text = "View ›",
+                        color = colors.tertiary,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
 
-            if (isReturned) {
+            if (chat.lastMessage.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .background(
-                                color = colors.tertiary,
-                                shape = CircleShape
-                            )
-                    )
-
-                    Spacer(Modifier.size(7.dp))
-
-                    Text(
-                        text = "Handover successfully completed",
-                        color = colors.tertiary,
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+                Text(
+                    text = chat.lastMessage,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
+}
+
+private fun conversationParticipants(chat: Chat): String {
+    val finder = chat.finderName.ifBlank { "Finder" }
+    val owner = chat.ownerName.ifBlank { "Claimant" }
+    return "$finder  ·  $owner"
 }

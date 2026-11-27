@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.data
 
 import android.util.Log
@@ -23,7 +24,25 @@ class ChatRepository(
     private val auth = FirebaseAuth.getInstance()
     private val chatsCollection = firestore.collection("chats")
 
-    // Retrieves the public username from publicProfiles/{uid}.
+    private suspend fun isAccountDeleted(userId: String): Boolean {
+        if (userId.isBlank()) return false
+
+        return try {
+            firestore.collection("publicProfiles")
+                .document(userId)
+                .get()
+                .await()
+                .getBoolean("deleted") == true
+        } catch (e: Exception) {
+            Log.w(
+                "ChatRepository",
+                "Could not check deleted account status for $userId",
+                e
+            )
+            false
+        }
+    }
+
     private suspend fun getUsernameOrNull(userId: String): String? {
         if (userId.isBlank()) return null
 
@@ -71,16 +90,17 @@ class ChatRepository(
         }
     }
 
-    // Only fetches names that are missing, Unknown, or email addresses.
-    // If both need repair, retrieves them simultaneously.
     private suspend fun resolveChatNames(chat: Chat): Chat =
         coroutineScope {
-
             val finderNeedsRepair = needsNameRepair(chat.finderName)
             val ownerNeedsRepair = needsNameRepair(chat.ownerName)
 
-            if (!finderNeedsRepair && !ownerNeedsRepair) {
-                return@coroutineScope chat
+            val currentUserId = auth.currentUser?.uid.orEmpty()
+
+            val otherUserId = when (currentUserId) {
+                chat.finderId -> chat.ownerId
+                chat.ownerId -> chat.finderId
+                else -> ""
             }
 
             val finderDeferred = if (finderNeedsRepair) {
@@ -99,8 +119,13 @@ class ChatRepository(
                 null
             }
 
+            val deletedDeferred = async {
+                isAccountDeleted(otherUserId)
+            }
+
             val finderUsername = finderDeferred?.await()
             val ownerUsername = ownerDeferred?.await()
+            val otherUserDeleted = deletedDeferred.await()
 
             val resolvedFinderName =
                 finderUsername ?: safeDisplayName(chat.finderName)
@@ -140,11 +165,48 @@ class ChatRepository(
 
             chat.copy(
                 finderName = resolvedFinderName,
-                ownerName = resolvedOwnerName
+                ownerName = resolvedOwnerName,
+                otherUserDeleted = otherUserDeleted
             )
         }
 
-    // Creates one consistent conversation for each claim.
+    private suspend fun syncChatItemPhoto(
+        chat: Chat,
+        item: Item
+    ): Chat {
+        val photoUrl = item.photoUrl
+        val photoBase64 = item.photoBase64
+
+        if (
+            chat.itemPhotoUrl == photoUrl &&
+            chat.itemPhotoBase64 == photoBase64
+        ) {
+            return chat
+        }
+
+        val updates = mapOf(
+            "itemPhotoUrl" to photoUrl,
+            "itemPhotoBase64" to photoBase64
+        )
+
+        try {
+            chatsCollection.document(chat.chatId)
+                .update(updates)
+                .await()
+        } catch (e: Exception) {
+            Log.w(
+                "ChatRepository",
+                "Could not update item photo for chat ${chat.chatId}",
+                e
+            )
+        }
+
+        return chat.copy(
+            itemPhotoUrl = photoUrl,
+            itemPhotoBase64 = photoBase64
+        )
+    }
+
     suspend fun getOrCreateChat(
         claim: Claim,
         finderName: String
@@ -173,14 +235,31 @@ class ChatRepository(
             claim.claimantName
         )
 
+        val itemSnapshot = firestore.collection("items")
+            .document(claim.itemId)
+            .get()
+            .await()
+
+        val item = itemSnapshot.toObject(Item::class.java)
+
         val existingChat = chatDocument.get().await()
 
         if (!existingChat.exists()) {
+            require(!isAccountDeleted(claim.itemOwnerId)) {
+                "You cannot start a conversation with a deleted account."
+            }
+
+            require(!isAccountDeleted(claim.claimantId)) {
+                "You cannot start a conversation with a deleted account."
+            }
+
             val chat = Chat(
                 chatId = chatId,
                 claimId = claim.claimId,
                 itemId = claim.itemId,
                 itemName = claim.itemName,
+                itemPhotoUrl = item?.photoUrl,
+                itemPhotoBase64 = item?.photoBase64,
                 finderId = claim.itemOwnerId,
                 finderName = resolvedFinderName,
                 ownerId = claim.claimantId,
@@ -198,13 +277,18 @@ class ChatRepository(
             val existing = existingChat.toObject(Chat::class.java)
                 ?: throw Exception("Could not load conversation.")
 
-            resolveChatNames(existing.copy(chatId = chatId))
+            var updatedChat = existing.copy(chatId = chatId)
+
+            if (item != null) {
+                updatedChat = syncChatItemPhoto(updatedChat, item)
+            }
+
+            resolveChatNames(updatedChat)
         }
 
         return chatId
     }
 
-    // Creates or retrieves a direct conversation for a Lost item.
     suspend fun getOrCreateLostChat(
         item: Item,
         contactName: String
@@ -244,11 +328,17 @@ class ChatRepository(
         val existingChat = chatDocument.get().await()
 
         if (!existingChat.exists()) {
+            require(!isAccountDeleted(item.userId)) {
+                "You cannot start a conversation with a deleted account."
+            }
+
             val chat = Chat(
                 chatId = chatId,
                 claimId = "",
                 itemId = item.itemId,
                 itemName = item.itemName,
+                itemPhotoUrl = item.photoUrl,
+                itemPhotoBase64 = item.photoBase64,
                 finderId = currentUser.uid,
                 finderName = resolvedFinderName,
                 ownerId = item.userId,
@@ -266,13 +356,17 @@ class ChatRepository(
             val existing = existingChat.toObject(Chat::class.java)
                 ?: throw Exception("Could not load conversation.")
 
-            resolveChatNames(existing.copy(chatId = chatId))
+            val updatedChat = syncChatItemPhoto(
+                existing.copy(chatId = chatId),
+                item
+            )
+
+            resolveChatNames(updatedChat)
         }
 
         return chatId
     }
 
-    // Retrieves the complete conversation using its ID.
     suspend fun getChat(chatId: String): Chat? {
         require(chatId.isNotBlank()) {
             "Chat ID cannot be empty."
@@ -288,7 +382,6 @@ class ChatRepository(
         return chat?.let { resolveChatNames(it) }
     }
 
-    // Observes conversations and resolves names efficiently.
     fun observeChats(): Flow<List<Chat>> = callbackFlow {
         val userId = auth.currentUser?.uid
 
@@ -317,7 +410,6 @@ class ChatRepository(
                             ?.copy(chatId = document.id)
                     }
 
-                    // Resolve multiple conversations simultaneously.
                     launch {
                         try {
                             val resolvedChats = coroutineScope {
@@ -328,7 +420,6 @@ class ChatRepository(
                                 }.awaitAll()
                             }.sortedByDescending { it.lastMessageAt }
 
-                            // Ignore outdated results from older snapshots.
                             if (currentVersion == latestSnapshotVersion) {
                                 trySend(resolvedChats)
                             }
@@ -359,7 +450,6 @@ class ChatRepository(
         }
     }
 
-    // Observes messages in real time.
     fun observeMessages(chatId: String): Flow<List<Message>> =
         callbackFlow {
 
@@ -399,9 +489,6 @@ class ChatRepository(
             }
         }
 
-    // Sends the message and updates the chat preview first.
-    // Notification creation is separate so notification-rule failures
-    // cannot cause the actual message to disappear.
     suspend fun sendMessage(
         chatId: String,
         senderName: String,
@@ -418,7 +505,6 @@ class ChatRepository(
 
         val chatDocument = chatsCollection.document(chatId)
 
-        // Retrieve the conversation to identify the recipient.
         val chatSnapshot = chatDocument.get().await()
 
         val chat = chatSnapshot.toObject(Chat::class.java)
@@ -431,6 +517,10 @@ class ChatRepository(
         val recipientId = chat.participantIds
             .firstOrNull { it != senderId }
             ?: throw Exception("Message recipient not found.")
+
+        require(!isAccountDeleted(recipientId)) {
+            "You cannot send messages to a deleted account."
+        }
 
         val messageDocument = chatDocument
             .collection("messages")
@@ -452,8 +542,6 @@ class ChatRepository(
             timestamp = timestamp
         )
 
-        // FIRST: Save the actual message and chat preview.
-        // These two writes must succeed for the message to be sent.
         val messageBatch = firestore.batch()
 
         messageBatch.set(messageDocument, message)
@@ -473,9 +561,6 @@ class ChatRepository(
             "Message successfully saved: ${messageDocument.id}"
         )
 
-        // SECOND: Create the recipient notification separately.
-        // Diagnostic logs below help identify which value is rejected by Firestore Rules.
-        // If this fails, the already-saved message remains in the chat.
         try {
             val notificationDocument = firestore
                 .collection("users")
@@ -483,9 +568,6 @@ class ChatRepository(
                 .collection("notifications")
                 .document()
 
-            // Use an explicit map so Firestore field names are exact.
-            // In particular, the Boolean field must be stored as "isRead".
-            // This avoids JavaBean getter-name mapping differences for Kotlin Boolean properties.
             val notificationData = hashMapOf<String, Any>(
                 "notificationId" to notificationDocument.id,
                 "userId" to recipientId,
@@ -504,7 +586,6 @@ class ChatRepository(
                         "authUid=${auth.currentUser?.uid}, senderId=$senderId, " +
                         "recipientId=$recipientId, chatId=$chatId, " +
                         "chatSnapshotId=${chatSnapshot.id}, " +
-                        "participants=${chat.participantIds}, " +
                         "fields=${notificationData.keys}, " +
                         "createdAtRuntimeType=${timestamp::class.java.simpleName}, " +
                         "isRead=${notificationData["isRead"]}"
@@ -527,8 +608,6 @@ class ChatRepository(
         }
     }
 
-    // Confirms the handover for the currently logged-in participant.
-    // The item becomes Returned only after both participants confirm.
     suspend fun confirmHandover(chatId: String): Boolean {
         val currentUserId = auth.currentUser?.uid
             ?: throw Exception("Please log in to confirm the handover.")
@@ -538,6 +617,8 @@ class ChatRepository(
         }
 
         val chatDocument = chatsCollection.document(chatId)
+        val itemsCollection = firestore.collection("items")
+        val claimsCollection = firestore.collection("claims")
 
         return firestore.runTransaction { transaction ->
 
@@ -561,6 +642,105 @@ class ChatRepository(
                 "You are not authorized to confirm this handover."
             }
 
+            require(chat.itemId.isNotBlank()) {
+                "Item information is missing from this conversation."
+            }
+
+            val itemDocument = itemsCollection.document(chat.itemId)
+
+            val itemSnapshot = transaction.get(itemDocument)
+
+            val item = itemSnapshot.toObject(Item::class.java)
+                ?: throw Exception("Item not found.")
+
+            var claimToApprove = false
+
+            if (chat.chatType == Chat.CLAIM_CHAT) {
+
+                require(chat.claimId.isNotBlank()) {
+                    "Claim information is missing from this conversation."
+                }
+
+                val claimDocument = claimsCollection.document(chat.claimId)
+                val claimSnapshot = transaction.get(claimDocument)
+
+                val claim = claimSnapshot.toObject(Claim::class.java)
+                    ?: throw Exception("Claim not found.")
+
+                require(claim.itemId == chat.itemId) {
+                    "Claim item does not match this conversation."
+                }
+
+                require(claim.itemOwnerId == chat.finderId) {
+                    "Claim finder does not match this conversation."
+                }
+
+                require(claim.claimantId == chat.ownerId) {
+                    "Claimant does not match this conversation."
+                }
+
+                require(item.userId == chat.finderId) {
+                    "Item ownership does not match this conversation."
+                }
+
+                require(item.itemType == Item.FOUND) {
+                    "This is not a Found item."
+                }
+
+                when (claim.status) {
+                    Claim.PENDING -> {
+                        require(isFinder) {
+                            "The finder must confirm first to approve and reserve this claim."
+                        }
+
+                        require(item.status == Item.AVAILABLE) {
+                            "This Found item is no longer available."
+                        }
+
+                        require(item.claimedBy.isNullOrBlank()) {
+                            "This item is already reserved for another claimant."
+                        }
+
+                        claimToApprove = true
+                    }
+
+                    Claim.APPROVED -> {
+                        require(item.status == Item.CLAIMED) {
+                            "This found item is not currently claimed."
+                        }
+
+                        require(item.claimedBy == chat.ownerId) {
+                            "The claimant does not match this conversation."
+                        }
+                    }
+
+                    Claim.REJECTED -> {
+                        throw Exception("This claim has been rejected.")
+                    }
+
+                    else -> {
+                        throw Exception("This claim has an unsupported status.")
+                    }
+                }
+
+            } else if (chat.chatType == "Lost") {
+
+                require(item.userId == chat.ownerId) {
+                    "Item ownership does not match this conversation."
+                }
+
+                require(item.itemType == Item.LOST) {
+                    "This is not a Lost item."
+                }
+
+                require(item.status == Item.AVAILABLE) {
+                    "This Lost item is no longer available."
+                }
+
+            } else {
+                throw Exception("Unsupported conversation type.")
+            }
+
             val updatedFinderConfirmed =
                 chat.finderConfirmed || isFinder
 
@@ -570,64 +750,39 @@ class ChatRepository(
             val bothConfirmed =
                 updatedFinderConfirmed && updatedOwnerConfirmed
 
-            val updates = mutableMapOf<String, Any>(
+            if (claimToApprove) {
+                transaction.update(
+                    claimsCollection.document(chat.claimId),
+                    "status",
+                    Claim.APPROVED
+                )
+            }
+
+            if (claimToApprove || bothConfirmed) {
+                val itemUpdates = mutableMapOf<String, Any>()
+
+                if (bothConfirmed) {
+                    itemUpdates["status"] = Item.RETURNED
+                    itemUpdates["handoverChatId"] = chatId
+                } else if (claimToApprove) {
+                    itemUpdates["status"] = Item.CLAIMED
+                    itemUpdates["claimedBy"] = chat.ownerId
+                }
+
+                transaction.update(itemDocument, itemUpdates)
+            }
+
+            val chatUpdates = mutableMapOf<String, Any>(
                 "finderConfirmed" to updatedFinderConfirmed,
                 "ownerConfirmed" to updatedOwnerConfirmed
             )
 
             if (bothConfirmed) {
-                require(chat.itemId.isNotBlank()) {
-                    "Item information is missing from this conversation."
-                }
-
-                val itemDocument = firestore
-                    .collection("items")
-                    .document(chat.itemId)
-
-                val itemSnapshot = transaction.get(itemDocument)
-
-                val item = itemSnapshot.toObject(Item::class.java)
-                    ?: throw Exception("Item not found.")
-
-                require(item.userId == chat.ownerId) {
-                    "Item ownership does not match this conversation."
-                }
-
-                if (chat.chatType == Chat.CLAIM_CHAT) {
-                    require(item.status == Item.CLAIMED) {
-                        "This found item is not currently claimed."
-                    }
-
-                    require(item.claimedBy == chat.ownerId) {
-                        "The claimant does not match this conversation."
-                    }
-                } else if (chat.chatType == "Lost") {
-                    require(item.itemType == Item.LOST) {
-                        "This is not a Lost item."
-                    }
-
-                    require(item.status == Item.AVAILABLE) {
-                        "This Lost item is no longer available."
-                    }
-                } else {
-                    throw Exception("Unsupported conversation type.")
-                }
-
-                val completedAt = System.currentTimeMillis()
-
-                updates["handoverStatus"] = Chat.HANDOVER_COMPLETED
-                updates["completedAt"] = completedAt
-
-                transaction.update(
-                    itemDocument,
-                    mapOf(
-                        "status" to Item.RETURNED,
-                        "handoverChatId" to chatId
-                    )
-                )
+                chatUpdates["handoverStatus"] = Chat.HANDOVER_COMPLETED
+                chatUpdates["completedAt"] = System.currentTimeMillis()
             }
 
-            transaction.update(chatDocument, updates)
+            transaction.update(chatDocument, chatUpdates)
 
             bothConfirmed
         }.await()

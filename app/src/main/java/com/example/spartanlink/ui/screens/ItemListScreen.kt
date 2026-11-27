@@ -1,4 +1,3 @@
-
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -110,6 +109,7 @@ fun ItemListScreen(
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Clean Home Header
                 ScreenHeader(
                     title = if (userName.isBlank()) {
                         "Hello!"
@@ -120,13 +120,15 @@ fun ItemListScreen(
                     trailing = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (onNotificationsClick != null) {
                                 BadgedBox(
                                     badge = {
                                         if (unreadNotificationCount > 0) {
-                                            Badge {
+                                            Badge(
+                                                containerColor = colorScheme.primary
+                                            ) {
                                                 Text(
                                                     text = if (unreadNotificationCount > 99) {
                                                         "99+"
@@ -138,33 +140,57 @@ fun ItemListScreen(
                                         }
                                     }
                                 ) {
-                                    IconButton(
+                                    Surface(
                                         onClick = {
                                             performAppHaptic(context)
                                             onNotificationsClick()
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Notifications,
-                                            contentDescription = "Notifications",
-                                            tint = colorScheme.onSurface
+                                        },
+                                        modifier = Modifier.size(42.dp),
+                                        shape = CircleShape,
+                                        color = colorScheme.surface,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            colorScheme.outline
                                         )
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Notifications,
+                                                contentDescription = "Notifications",
+                                                tint = colorScheme.primary,
+                                                modifier = Modifier.size(21.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
 
                             if (onSettingsClick != null) {
-                                IconButton(
+                                Surface(
                                     onClick = {
                                         performAppHaptic(context)
                                         onSettingsClick()
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Settings,
-                                        contentDescription = "Settings",
-                                        tint = colorScheme.onSurface
+                                    },
+                                    modifier = Modifier.size(42.dp),
+                                    shape = CircleShape,
+                                    color = colorScheme.surface,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        colorScheme.outline
                                     )
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Settings,
+                                            contentDescription = "Settings",
+                                            tint = colorScheme.onSurface,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

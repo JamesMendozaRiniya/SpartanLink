@@ -17,8 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
@@ -33,21 +36,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.spartanlink.data.model.Claim
 import com.example.spartanlink.data.model.Item
 import com.example.spartanlink.ui.components.AvatarCircle
 import com.example.spartanlink.ui.components.ClaimStatusBadge
 import com.example.spartanlink.ui.components.ScreenTitleBar
-import com.example.spartanlink.ui.components.SpartanButton
-import com.example.spartanlink.ui.components.SpartanOutlinedButton
 import com.example.spartanlink.ui.components.SpartanScreenBackground
 import com.example.spartanlink.ui.components.StatusBadge
 import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.ui.components.rememberMessageHost
-import com.example.spartanlink.ui.theme.FoundGreen
-import com.example.spartanlink.ui.theme.LostAmber
-import com.example.spartanlink.ui.theme.SpartanRed
 import com.example.spartanlink.util.DateUtils
 
 @Composable
@@ -242,13 +243,15 @@ private fun ClaimCard(
     onReject: () -> Unit,
     onMessage: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = colors.surface,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outline
+            colors.outline
         )
     ) {
         Column(
@@ -268,7 +271,7 @@ private fun ClaimCard(
                         text = claim.claimantName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = colors.onSurface
                     )
 
                     val contact = if (claim.contactNumber.isNotBlank()) {
@@ -280,7 +283,7 @@ private fun ClaimCard(
                     Text(
                         text = "Claimed ${DateUtils.formatTimestamp(claim.createdAt)}$contact",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 }
 
@@ -292,38 +295,103 @@ private fun ClaimCard(
             Text(
                 text = "Ownership details",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.onSurfaceVariant
             )
 
             Text(
                 text = claim.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onSurface
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                SpartanOutlinedButton(
-                    text = "Message",
+                OutlinedButton(
                     onClick = onMessage,
-                    modifier = Modifier.weight(1f)
-                )
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 2.dp,
+                        vertical = 6.dp
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        colors.primary
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colors.primary
+                    )
+                ) {
+                    Text(
+                        text = "Message",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 if (canDecide) {
-                    SpartanOutlinedButton(
-                        text = "Reject",
+                    OutlinedButton(
                         onClick = onReject,
-                        modifier = Modifier.weight(1f)
-                    )
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = 2.dp,
+                            vertical = 6.dp
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            colors.primary
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = colors.primary
+                        )
+                    ) {
+                        Text(
+                            text = "Reject",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
-                    SpartanButton(
-                        text = "Approve",
+                    Button(
                         onClick = onApprove,
-                        modifier = Modifier.weight(1f)
-                    )
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(11.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = 2.dp,
+                            vertical = 6.dp
+                        ),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = "Approve",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

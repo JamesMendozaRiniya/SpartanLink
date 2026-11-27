@@ -19,7 +19,7 @@ class ClaimRepository(
             "${itemId}_$claimantId"
     }
 
-    // Observe claims submitted for one specific item by its owner.
+
     fun observeClaimsForItem(
         itemId: String,
         ownerId: String

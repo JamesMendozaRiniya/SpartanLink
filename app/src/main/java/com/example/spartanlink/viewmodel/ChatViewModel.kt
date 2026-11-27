@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.viewmodel
 
 import androidx.compose.runtime.getValue
@@ -60,30 +61,56 @@ class ChatViewModel(
             ?: auth.currentUser?.email
             ?: "User"
 
-    // Observe all conversations belonging to the logged-in user.
     fun observeChats() {
+        val observingUserId = currentUserId
+
         chatsJob?.cancel()
+        chatsJob = null
+
+        chats = emptyList()
+        isLoading = false
+        errorMessage = null
+
+        if (observingUserId.isNullOrBlank()) {
+            errorMessage = "Please log in to view messages."
+            return
+        }
 
         isLoading = true
-        errorMessage = null
 
         chatsJob = viewModelScope.launch {
             repository.observeChats()
                 .catch { error ->
-                    errorMessage = friendlyFirestoreMessage(
-                        error as? Exception ?: Exception(error),
-                        "Failed to load conversations."
-                    )
-                    isLoading = false
+                    if (currentUserId == observingUserId) {
+                        chats = emptyList()
+                        errorMessage = friendlyFirestoreMessage(
+                            error as? Exception ?: Exception(error),
+                            "Failed to load conversations."
+                        )
+                        isLoading = false
+                    }
                 }
                 .collect { result ->
-                    chats = result
+                    if (currentUserId != observingUserId) {
+                        chats = emptyList()
+                        isLoading = false
+                        return@collect
+                    }
+
+                    chats = result.filter { chat ->
+                        observingUserId in chat.participantIds &&
+                                (
+                                        chat.finderId == observingUserId ||
+                                                chat.ownerId == observingUserId
+                                        )
+                    }
+
                     isLoading = false
 
-                    // Keep the active conversation updated in real time.
                     val currentChatId = activeChatId
+
                     if (currentChatId != null) {
-                        activeChat = result.firstOrNull {
+                        activeChat = chats.firstOrNull {
                             it.chatId == currentChatId
                         } ?: activeChat
                     }
@@ -91,7 +118,6 @@ class ChatViewModel(
         }
     }
 
-    // Load the complete conversation using its ID.
     fun loadChat(chatId: String) {
         if (activeChatId == chatId && activeChat != null) {
             observeMessages(chatId)
@@ -123,7 +149,6 @@ class ChatViewModel(
         }
     }
 
-    // Observe messages in a selected conversation.
     fun observeMessages(chatId: String) {
         messagesJob?.cancel()
 
@@ -148,7 +173,6 @@ class ChatViewModel(
         }
     }
 
-    // Open or create the conversation for a specific claim.
     fun openClaimChat(
         claim: Claim,
         finderName: String,
@@ -177,7 +201,6 @@ class ChatViewModel(
         }
     }
 
-    // Open or create a direct conversation for a Lost item.
     fun openLostChat(
         item: Item,
         onSuccess: (String) -> Unit
@@ -205,7 +228,6 @@ class ChatViewModel(
         }
     }
 
-    // Send a message to the active conversation.
     fun sendMessage(messageText: String) {
         val chatId = activeChatId ?: return
 
@@ -232,7 +254,6 @@ class ChatViewModel(
         }
     }
 
-    // Confirm handover for the currently logged-in participant.
     fun confirmHandover(
         onSuccess: (Boolean) -> Unit = {}
     ) {
@@ -254,7 +275,6 @@ class ChatViewModel(
                     "Your confirmation has been recorded. Waiting for the other participant."
                 }
 
-                // Refresh the active conversation after confirmation.
                 activeChat = repository.getChat(chatId)
 
                 onSuccess(isCompleted)
@@ -276,17 +296,14 @@ class ChatViewModel(
         }
     }
 
-    // Clear chat error message.
     fun clearError() {
         errorMessage = null
     }
 
-    // Clear handover feedback message.
     fun clearHandoverMessage() {
         handoverMessage = null
     }
 
-    // Stop observing the current conversation.
     fun clearMessages() {
         messagesJob?.cancel()
         messagesJob = null
@@ -296,6 +313,15 @@ class ChatViewModel(
         activeChatId = null
         errorMessage = null
         handoverMessage = null
+    }
+
+    fun clearChats() {
+        chatsJob?.cancel()
+        chatsJob = null
+
+        chats = emptyList()
+        isLoading = false
+        errorMessage = null
     }
 
     override fun onCleared() {

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-/** Turns Firestore exceptions into messages a student can understand. */
+
 fun friendlyFirestoreMessage(e: Exception, fallback: String): String {
     return if (e is FirebaseFirestoreException &&
         e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED

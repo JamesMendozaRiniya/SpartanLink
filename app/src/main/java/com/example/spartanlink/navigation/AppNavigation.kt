@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.navigation
 
 import android.widget.Toast
@@ -46,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -54,7 +54,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-
+import com.example.spartanlink.data.model.Item
 import com.example.spartanlink.ui.components.LocalIsOnline
 import com.example.spartanlink.ui.components.performAppHaptic
 import com.example.spartanlink.ui.screens.ChatScreen
@@ -67,7 +67,6 @@ import com.example.spartanlink.ui.screens.ItemListScreen
 import com.example.spartanlink.ui.screens.LoginScreen
 import com.example.spartanlink.ui.screens.LostItemMessagesScreen
 import com.example.spartanlink.ui.screens.RegisterScreen
-import com.example.spartanlink.ui.screens.ReturnedItemsScreen
 import com.example.spartanlink.ui.screens.SettingsScreen
 import com.example.spartanlink.ui.screens.WelcomeScreen
 import com.example.spartanlink.ui.screens.NotificationScreen
@@ -81,6 +80,7 @@ import com.example.spartanlink.viewmodel.NotificationViewModel
 import com.google.firebase.auth.FirebaseAuth
 
 private const val SCREEN_ANIMATION_DURATION = 300
+private const val CLAIMS_HUB_ROUTE = "claimsHub?initialTab={initialTab}"
 
 @Composable
 fun AppNavigation(
@@ -122,7 +122,7 @@ fun AppNavigation(
     val showBottomBar = currentRoute in setOf(
         "items",
         "createItem",
-        "claimsHub"
+        CLAIMS_HUB_ROUTE
     )
 
     CompositionLocalProvider(LocalIsOnline provides isOnline) {
@@ -133,27 +133,46 @@ fun AppNavigation(
                     SpartanBottomNavigationBar(
                         currentRoute = currentRoute,
                         onNavigate = { route ->
-                            if (currentRoute != route) {
+                            when (route) {
+                                "items" -> {
+                                    if (currentRoute != "items") {
+                                        val returnedToHome =
+                                            navController.popBackStack(
+                                                route = "items",
+                                                inclusive = false
+                                            )
 
-                                if (route == "items") {
-                                    val returnedToHome =
-                                        navController.popBackStack(
-                                            route = "items",
-                                            inclusive = false
-                                        )
-
-                                    if (!returnedToHome) {
-                                        navController.navigate("items") {
-                                            launchSingleTop = true
+                                        if (!returnedToHome) {
+                                            navController.navigate("items") {
+                                                launchSingleTop = true
+                                            }
                                         }
                                     }
-                                } else {
-                                    navController.navigate(route) {
+                                }
+
+                                "createItem" -> {
+                                    if (currentRoute != "createItem") {
+                                        navController.navigate("createItem") {
+                                            popUpTo("items") {
+                                                inclusive = false
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                }
+
+                                "claimsHub" -> {
+                                    navController.navigate(
+                                        "claimsHub?initialTab=0"
+                                    ) {
                                         popUpTo("items") {
+                                            inclusive = false
                                             saveState = true
                                         }
                                         launchSingleTop = true
-                                        restoreState = true
+                                        restoreState = false
                                     }
                                 }
                             }
@@ -349,12 +368,14 @@ fun AppNavigation(
                             authViewModel = authViewModel,
                             darkModeEnabled = darkModeEnabled,
                             onDarkModeChange = onDarkModeChange,
+
                             onLogoutClick = {
                                 authViewModel.logoutUser { success ->
                                     if (success) {
                                         itemViewModel.clear()
                                         claimViewModel.clear()
                                         chatViewModel.clearMessages()
+                                        chatViewModel.clearChats()
 
                                         navController.navigate("welcome") {
                                             popUpTo(navController.graph.id) {
@@ -365,6 +386,21 @@ fun AppNavigation(
                                     }
                                 }
                             },
+
+                            onAccountDeleted = {
+                                itemViewModel.clear()
+                                claimViewModel.clear()
+                                chatViewModel.clearMessages()
+                                chatViewModel.clearChats()
+
+                                navController.navigate("welcome") {
+                                    popUpTo(navController.graph.id) {
+                                        inclusive = true
+                                    }
+                                    launchSingleTop = true
+                                }
+                            },
+
                             onBack = {
                                 navController.popBackStack()
                             }
@@ -390,7 +426,9 @@ fun AppNavigation(
                         ItemListScreen(
                             userName = itemViewModel.currentUserName,
                             items = itemViewModel.filteredItems,
-                            totalItems = itemViewModel.items.size,
+                            totalItems = itemViewModel.items.count {
+                                it.status != Item.RETURNED
+                            },
                             isLoading = itemViewModel.isLoading,
                             loadError = itemViewModel.loadError,
                             filters = itemViewModel.filters,
@@ -408,13 +446,15 @@ fun AppNavigation(
                             onRetry = {
                                 itemViewModel.retry()
                             },
+                            onReturnedHistoryClick = {
+                                navController.navigate("claimsHub?initialTab=2") {
+                                    launchSingleTop = true
+                                }
+                            },
                             onSettingsClick = {
                                 navController.navigate("settings") {
                                     launchSingleTop = true
                                 }
-                            },
-                            onReturnedHistoryClick = {
-                                navController.navigate("returnedItemsHistory")
                             },
                             unreadNotificationCount = unreadNotificationCount,
                             onNotificationsClick = {
@@ -462,7 +502,18 @@ fun AppNavigation(
                     }
                 }
 
-                composable("claimsHub") {
+                composable(
+                    route = CLAIMS_HUB_ROUTE,
+                    arguments = listOf(
+                        navArgument("initialTab") {
+                            type = NavType.IntType
+                            defaultValue = 0
+                        }
+                    )
+                ) { entry ->
+                    val initialTab =
+                        entry.arguments?.getInt("initialTab") ?: 0
+
                     RequireLogin(authViewModel, navController) {
                         LaunchedEffect(Unit) {
                             itemViewModel.startObserving()
@@ -474,7 +525,10 @@ fun AppNavigation(
                             receivedClaims = claimViewModel.receivedClaims,
                             submittedClaims = claimViewModel.submittedClaims,
                             chats = chatViewModel.chats,
-                            isLoading = claimViewModel.isLoadingAllClaims,
+                            currentUserId = chatViewModel.currentUserId.orEmpty(),
+                            isLoading = claimViewModel.isLoadingAllClaims ||
+                                    chatViewModel.isLoading,
+                            initialSelectedTab = initialTab,
                             onManageClaims = { itemId ->
                                 navController.navigate("itemClaims/$itemId")
                             },
@@ -492,27 +546,6 @@ fun AppNavigation(
                             },
                             onBack = {
                                 navController.popBackStack()
-                            }
-                        )
-                    }
-                }
-
-                composable("returnedItemsHistory") {
-                    RequireLogin(authViewModel, navController) {
-                        LaunchedEffect(Unit) {
-                            itemViewModel.startObserving()
-                            chatViewModel.observeChats()
-                        }
-
-                        ReturnedItemsScreen(
-                            items = itemViewModel.items,
-                            completedChats = chatViewModel.chats,
-                            isLoading = chatViewModel.isLoading,
-                            onBack = {
-                                navController.popBackStack()
-                            },
-                            onChatClick = { chatId ->
-                                navController.navigate("chat/$chatId")
                             }
                         )
                     }
@@ -634,12 +667,20 @@ fun AppNavigation(
 
                             onSubmitClaim = { description, contact ->
                                 if (item != null) {
-                                    claimViewModel.submitClaim(
-                                        item = item,
-                                        claimantName = itemViewModel.currentUserName,
-                                        description = description,
-                                        contactNumber = contact
-                                    )
+                                    if (item.ownerDeleted) {
+                                        Toast.makeText(
+                                            context,
+                                            "This item is no longer accepting claims because its owner deleted their account.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } else {
+                                        claimViewModel.submitClaim(
+                                            item = item,
+                                            claimantName = itemViewModel.currentUserName,
+                                            description = description,
+                                            contactNumber = contact
+                                        )
+                                    }
                                 }
                             },
 
@@ -960,7 +1001,9 @@ private fun SpartanBottomNavigationBar(
         ) {
             navItems.forEach { (route, icon, label) ->
 
-                val selected = currentRoute == route
+                val selected = currentRoute == route ||
+                        (route == "claimsHub" &&
+                                currentRoute == CLAIMS_HUB_ROUTE)
 
                 val iconColor by animateColorAsState(
                     targetValue = if (selected) {
@@ -993,7 +1036,11 @@ private fun SpartanBottomNavigationBar(
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable {
-                            if (currentRoute != route) {
+                            if (
+                                currentRoute != route ||
+                                (route == "claimsHub" &&
+                                        currentRoute == CLAIMS_HUB_ROUTE)
+                            ) {
                                 performAppHaptic(context)
                                 onNavigate(route)
                             }

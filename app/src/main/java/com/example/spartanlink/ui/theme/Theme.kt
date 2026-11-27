@@ -15,10 +15,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFFC8102E),
+    primary = Color(0xFFC45B72),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDADF),
-    onPrimaryContainer = Color(0xFF41000B),
+    primaryContainer = Color(0xFFF8E0E6),
+    onPrimaryContainer = Color(0xFF632B3B),
 
     secondary = Color(0xFF17233C),
     onSecondary = Color.White,
@@ -34,10 +34,10 @@ private val LightColorScheme = lightColorScheme(
     surface = Color.White,
     onSurface = Color(0xFF17233C),
 
-    surfaceVariant = Color(0xFFE9EAF0),
-    onSurfaceVariant = Color(0xFF555B68),
+    surfaceVariant = Color(0xFFF8E0E6),
+    onSurfaceVariant = Color(0xFF632B3B),
 
-    outline = Color(0xFFD9DCE4),
+    outline = Color(0xFFE5A9B7),
 
     error = Color(0xFFB3261E),
     onError = Color.White,

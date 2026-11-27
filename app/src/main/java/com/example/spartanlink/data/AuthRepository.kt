@@ -4,7 +4,9 @@ package com.example.spartanlink.data
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
@@ -53,9 +55,7 @@ class AuthRepository {
         publicProfile(userId).set(publicData).await()
     }
 
-    private suspend fun ensurePublicProfile(
-        userId: String
-    ) {
+    private suspend fun ensurePublicProfile(userId: String) {
         val userDocument = privateProfile(userId)
             .get()
             .await()
@@ -77,13 +77,155 @@ class AuthRepository {
         )
     }
 
-    private suspend fun deleteProfileDocuments(userId: String) {
-        val batch = firestore.batch()
+    private suspend fun deleteAccountData(user: FirebaseUser) {
+        val userId = user.uid
 
-        batch.delete(privateProfile(userId))
-        batch.delete(publicProfile(userId))
+        val privateSnapshot = privateProfile(userId)
+            .get()
+            .await()
 
-        batch.commit().await()
+        val publicSnapshot = publicProfile(userId)
+            .get()
+            .await()
+
+        val itemsSnapshot = firestore.collection("items")
+            .whereEqualTo("userId", userId)
+            .get()
+            .await()
+
+        val claimsSnapshot = firestore.collection("claims")
+            .whereEqualTo("itemOwnerId", userId)
+            .get()
+            .await()
+
+        val claimedItemIds = claimsSnapshot.documents
+            .mapNotNull { it.getString("itemId") }
+            .toSet()
+
+        val itemsToDelete = mutableListOf<DocumentSnapshot>()
+        val itemsToPreserve = mutableListOf<DocumentSnapshot>()
+
+        for (item in itemsSnapshot.documents) {
+            val itemId = item.id
+
+            val status = item.getString("status")
+                ?.trim()
+                ?.lowercase()
+
+            val claimedBy = item.getString("claimedBy")
+                ?.trim()
+                .orEmpty()
+
+            val hasClaim = itemId in claimedItemIds
+            val isAvailable = status == "available"
+            val hasNoClaimant = claimedBy.isBlank()
+
+            if (hasClaim || !isAvailable || !hasNoClaimant) {
+                itemsToPreserve.add(item)
+            } else {
+                itemsToDelete.add(item)
+            }
+        }
+
+        val originalUsername = publicSnapshot.getString("username")
+            ?.takeIf { it.isNotBlank() }
+            ?: privateSnapshot.getString("username")
+                ?.takeIf { it.isNotBlank() }
+            ?: user.displayName
+                ?.takeIf { it.isNotBlank() }
+            ?: user.email?.substringBefore("@")
+            ?: "User"
+
+        try {
+            itemsToDelete.chunked(450).forEach { chunk ->
+                val batch = firestore.batch()
+
+                chunk.forEach { document ->
+                    batch.delete(document.reference)
+                }
+
+                batch.commit().await()
+            }
+
+            itemsToPreserve.chunked(450).forEach { chunk ->
+                val batch = firestore.batch()
+
+                chunk.forEach { document ->
+                    batch.update(
+                        document.reference,
+                        "ownerDeleted",
+                        true
+                    )
+                }
+
+                batch.commit().await()
+            }
+
+            val deletedPublicProfile = hashMapOf<String, Any>(
+                "uid" to userId,
+                "username" to originalUsername,
+                "updatedAt" to System.currentTimeMillis(),
+                "deleted" to true
+            )
+
+            val profileBatch = firestore.batch()
+
+            profileBatch.delete(privateProfile(userId))
+
+            profileBatch.set(
+                publicProfile(userId),
+                deletedPublicProfile
+            )
+
+            profileBatch.commit().await()
+
+            user.delete().await()
+
+        } catch (e: Exception) {
+            try {
+                itemsSnapshot.documents.chunked(450).forEach { chunk ->
+                    val rollbackBatch = firestore.batch()
+
+                    chunk.forEach { document ->
+                        val originalData = document.data
+
+                        if (originalData != null) {
+                            rollbackBatch.set(
+                                document.reference,
+                                originalData
+                            )
+                        }
+                    }
+
+                    rollbackBatch.commit().await()
+                }
+
+                val rollbackBatch = firestore.batch()
+
+                if (privateSnapshot.exists()) {
+                    rollbackBatch.set(
+                        privateProfile(userId),
+                        privateSnapshot.data ?: emptyMap<String, Any>()
+                    )
+                }
+
+                if (publicSnapshot.exists()) {
+                    rollbackBatch.set(
+                        publicProfile(userId),
+                        publicSnapshot.data ?: emptyMap<String, Any>()
+                    )
+                } else {
+                    rollbackBatch.delete(publicProfile(userId))
+                }
+
+                rollbackBatch.commit().await()
+
+            } catch (rollbackError: Exception) {
+                e.addSuppressed(rollbackError)
+            }
+
+            throw e
+        }
     }
 
     fun isUserLoggedIn(): Boolean {
@@ -341,7 +483,6 @@ class AuthRepository {
                 user.updatePassword(newPassword).await()
             }
 
-            // Explicit Any type fixes the Firestore batch type mismatch.
             val privateData = hashMapOf<String, Any>(
                 "username" to cleanedUsername
             )
@@ -440,9 +581,7 @@ class AuthRepository {
 
             user.reauthenticate(credential).await()
 
-            deleteProfileDocuments(user.uid)
-
-            user.delete().await()
+            deleteAccountData(user)
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -464,9 +603,7 @@ class AuthRepository {
 
             user.reauthenticate(credential).await()
 
-            deleteProfileDocuments(user.uid)
-
-            user.delete().await()
+            deleteAccountData(user)
 
             Result.success(Unit)
         } catch (e: Exception) {

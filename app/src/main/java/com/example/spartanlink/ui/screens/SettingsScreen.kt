@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -47,6 +48,7 @@ private const val WEB_CLIENT_ID =
 fun SettingsScreen(
     authViewModel: AuthViewModel,
     onLogoutClick: () -> Unit,
+    onAccountDeleted: () -> Unit = {},
     darkModeEnabled: Boolean = false,
     onDarkModeChange: (Boolean) -> Unit = {},
     onBack: () -> Unit = {}
@@ -252,7 +254,7 @@ fun SettingsScreen(
                         if (success) {
                             showDeleteDialog = false
                             deletePassword = ""
-                            onLogoutClick()
+                            onAccountDeleted()
                         }
                     }
                 } else {
@@ -810,9 +812,9 @@ fun SettingsScreen(
                 Column {
                     Text(
                         text = if (hasPasswordProvider) {
-                            "This action is permanent. Your SpartanLink account and user profile will be deleted. Enter your current password to confirm."
+                            "Are you sure you want to permanently delete your SpartanLink account? You will lose access to your account, but existing items, claims, conversations, messages, and transaction history will be preserved. This action cannot be undone. Enter your current password to continue."
                         } else {
-                            "This action is permanent. Your SpartanLink account and user profile will be deleted. You must verify your Google account before deletion."
+                            "Are you sure you want to permanently delete your SpartanLink account? You will lose access to your account, but existing items, claims, conversations, messages, and transaction history will be preserved. This action cannot be undone. Verify your Google account to continue."
                         }
                     )
 
@@ -884,7 +886,7 @@ fun SettingsScreen(
                                 if (success) {
                                     showDeleteDialog = false
                                     deletePassword = ""
-                                    onLogoutClick()
+                                    onAccountDeleted()
                                 }
                             }
                         } else {

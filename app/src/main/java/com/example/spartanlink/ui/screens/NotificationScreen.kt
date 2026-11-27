@@ -1,7 +1,7 @@
-
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.spartanlink.data.model.Notification
@@ -46,10 +47,14 @@ fun NotificationScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Column(
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Text(
                             text = "Notifications",
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.onSurface
                         )
 
                         Text(
@@ -67,22 +72,33 @@ fun NotificationScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Back",
+                            tint = colors.onSurface
                         )
                     }
                 },
                 actions = {
                     if (unreadCount > 0) {
-                        TextButton(onClick = onMarkAllAsRead) {
+                        TextButton(
+                            onClick = onMarkAllAsRead,
+                            contentPadding = PaddingValues(
+                                horizontal = 12.dp
+                            )
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.DoneAll,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
+                                tint = colors.primary
                             )
 
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
 
-                            Text("Read all")
+                            Text(
+                                text = "Read all",
+                                color = colors.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 },
@@ -93,105 +109,169 @@ fun NotificationScreen(
         }
     ) { padding ->
 
-        when {
-            isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(colors.background)
+        ) {
+            NotificationHeader(
+                unreadCount = unreadCount
+            )
 
-            errorMessage != null && notifications.isEmpty() -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Notifications,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = colors.error
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = errorMessage,
-                        color = colors.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Button(onClick = onRetry) {
-                        Text("Try Again")
-                    }
-                }
-            }
-
-            notifications.isEmpty() -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Notifications,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = colors.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "You're all caught up!",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "New messages and updates will appear here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-            }
-
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 12.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(
-                        items = notifications,
-                        key = { it.notificationId }
-                    ) { notification ->
-
-                        NotificationCard(
-                            notification = notification,
-                            onClick = {
-                                onNotificationClick(notification)
-                            }
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = colors.primary
                         )
                     }
+                }
+
+                errorMessage != null && notifications.isEmpty() -> {
+                    NotificationErrorState(
+                        message = errorMessage,
+                        onRetry = onRetry
+                    )
+                }
+
+                notifications.isEmpty() -> {
+                    NotificationEmptyState()
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp,
+                            vertical = 12.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            Text(
+                                text = "Recent activity",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onSurface,
+                                modifier = Modifier.padding(
+                                    bottom = 2.dp,
+                                    top = 4.dp
+                                )
+                            )
+                        }
+
+                        items(
+                            items = notifications,
+                            key = { it.notificationId }
+                        ) { notification ->
+                            NotificationCard(
+                                notification = notification,
+                                onClick = {
+                                    onNotificationClick(notification)
+                                }
+                            )
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationHeader(
+    unreadCount: Int
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.primaryContainer,
+        border = BorderStroke(
+            width = 1.dp,
+            color = colors.outline
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = 18.dp,
+                vertical = 16.dp
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = RoundedCornerShape(15.dp),
+                color = colors.surface
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = if (unreadCount > 0) {
+                        "Stay updated!"
+                    } else {
+                        "You're up to date!"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onPrimaryContainer
+                )
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Text(
+                    text = if (unreadCount > 0) {
+                        "You have $unreadCount unread updates."
+                    } else {
+                        "You've read all your notifications."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onPrimaryContainer
+                )
+            }
+
+            if (unreadCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primary
+                ) {
+                    Text(
+                        text = unreadCount.toString(),
+                        modifier = Modifier.padding(
+                            horizontal = 11.dp,
+                            vertical = 6.dp
+                        ),
+                        color = colors.onPrimary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -218,42 +298,52 @@ private fun NotificationCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = if (notification.isRead) {
             colors.surface
         } else {
-            colors.primaryContainer.copy(alpha = 0.35f)
+            colors.primaryContainer.copy(alpha = 0.48f)
         },
         border = BorderStroke(
-            width = 1.dp,
-            color = colors.outlineVariant
-        )
+            width = if (notification.isRead) 1.dp else 1.3.dp,
+            color = if (notification.isRead) {
+                colors.outline
+            } else {
+                colors.primary.copy(alpha = 0.55f)
+            }
+        ),
+        shadowElevation = if (notification.isRead) 1.dp else 2.dp
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = if (notification.isRead) {
+                    colors.secondaryContainer
+                } else {
+                    colors.primary
+                }
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = colors.secondaryContainer,
-                    modifier = Modifier.fillMaxSize()
+                Box(
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = colors.onSecondaryContainer
-                        )
-                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (notification.isRead) {
+                            colors.onSecondaryContainer
+                        } else {
+                            colors.onPrimary
+                        },
+                        modifier = Modifier.size(23.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(13.dp))
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -262,14 +352,14 @@ private fun NotificationCard(
                     text = notification.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (notification.isRead) {
-                        FontWeight.Medium
+                        FontWeight.SemiBold
                     } else {
                         FontWeight.Bold
                     },
                     color = colors.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
                 Text(
                     text = notification.message,
@@ -277,7 +367,7 @@ private fun NotificationCard(
                     color = colors.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = formatNotificationDate(notification.createdAt),
@@ -289,11 +379,132 @@ private fun NotificationCard(
             if (!notification.isRead) {
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Surface(
-                    modifier = Modifier.size(9.dp),
-                    shape = CircleShape,
-                    color = colors.error
-                ) {}
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationEmptyState() {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                modifier = Modifier.size(100.dp),
+                shape = CircleShape,
+                color = colors.primaryContainer,
+                border = BorderStroke(
+                    1.dp,
+                    colors.outline
+                )
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(45.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "You're all caught up!",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "New messages and updates will appear here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun NotificationErrorState(
+    message: String,
+    onRetry: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                modifier = Modifier.size(88.dp),
+                shape = CircleShape,
+                color = colors.errorContainer
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = null,
+                        tint = colors.error,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Text(
+                text = "Couldn't load notifications",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
+                )
+            ) {
+                Text("Try Again")
             }
         }
     }

@@ -1,10 +1,15 @@
+
 package com.example.spartanlink.data.model
+
+import com.google.firebase.firestore.Exclude
 
 data class Chat(
     val chatId: String = "",
     val claimId: String = "",
     val itemId: String = "",
     val itemName: String = "",
+    val itemPhotoUrl: String? = null,
+    val itemPhotoBase64: String? = null,
     val finderId: String = "",
     val finderName: String = "",
     val ownerId: String = "",
@@ -17,7 +22,9 @@ data class Chat(
     val handoverStatus: String = HANDOVER_PENDING,
     val finderConfirmed: Boolean = false,
     val ownerConfirmed: Boolean = false,
-    val completedAt: Long? = null
+    val completedAt: Long? = null,
+    @get:Exclude
+    val otherUserDeleted: Boolean = false
 ) {
     companion object {
         const val CLAIM_CHAT = "Claim"
