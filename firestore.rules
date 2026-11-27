@@ -3,105 +3,139 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // USERS
+    function accountIsActive(userId) {
+      return exists(
+        /databases/$(database)/documents/publicProfiles/$(userId)
+      )
+      && get(
+        /databases/$(database)/documents/publicProfiles/$(userId)
+      ).data.get('deleted', false) == false;
+    }
+
+    function chatRecipientIsActive(finderId, ownerId) {
+      let recipientId = request.auth.uid == finderId
+        ? ownerId
+        : finderId;
+
+      return accountIsActive(recipientId);
+    }
+
     match /users/{userId} {
 
       allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.uid == request.auth.uid;
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid;
 
       allow read, update, delete: if request.auth != null
-                                  && request.auth.uid == userId;
+        && request.auth.uid == userId;
 
-            // NOTIFICATIONS
       match /notifications/{notificationId} {
 
-        // Only the recipient can read notifications.
         allow read: if request.auth != null
-                    && request.auth.uid == userId;
+          && request.auth.uid == userId;
 
-        // A chat participant can notify the other participant in ANY valid chat.
-        // The notification is written under the recipient's own user document.
         allow create: if request.auth != null
-                      && request.resource.data.keys().hasAll([
-                        'notificationId',
-                        'userId',
-                        'title',
-                        'message',
-                        'type',
-                        'relatedId',
-                        'senderId',
-                        'createdAt',
-                        'isRead'
-                      ])
-                      && request.resource.data.notificationId == notificationId
-                      && request.resource.data.userId == userId
-                      && request.resource.data.senderId == request.auth.uid
-                      && request.resource.data.type == 'message'
-                      && request.resource.data.relatedId is string
-                      && request.resource.data.title is string
-                      && request.resource.data.message is string
-                      && request.resource.data.createdAt is int
-                      && request.resource.data.isRead == false
-                      && userId != request.auth.uid
-                      && exists(
-                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
-                      )
-                      && get(
-                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
-                      ).data.participantIds is list
-                      && request.auth.uid in get(
-                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
-                      ).data.participantIds
-                      && userId in get(
-                        /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
-                      ).data.participantIds;
+          && accountIsActive(request.auth.uid)
+          && accountIsActive(userId)
+          && request.resource.data.keys().hasAll([
+            'notificationId',
+            'userId',
+            'title',
+            'message',
+            'type',
+            'relatedId',
+            'senderId',
+            'createdAt',
+            'isRead'
+          ])
+          && request.resource.data.notificationId == notificationId
+          && request.resource.data.userId == userId
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.type == 'message'
+          && request.resource.data.relatedId is string
+          && request.resource.data.title is string
+          && request.resource.data.message is string
+          && request.resource.data.createdAt is int
+          && request.resource.data.isRead == false
+          && userId != request.auth.uid
+          && exists(
+            /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+          )
+          && get(
+            /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+          ).data.participantIds is list
+          && request.auth.uid in get(
+            /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+          ).data.participantIds
+          && userId in get(
+            /databases/$(database)/documents/chats/$(request.resource.data.relatedId)
+          ).data.participantIds;
 
-        // Only the recipient can mark a notification as read.
         allow update: if request.auth != null
-                      && request.auth.uid == userId
-                      && request.resource.data.diff(resource.data)
-                         .affectedKeys().hasOnly(['isRead'])
-                      && request.resource.data.isRead == true;
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['isRead'])
+          && request.resource.data.isRead == true;
 
-        // Only the recipient can delete notifications.
         allow delete: if request.auth != null
-                      && request.auth.uid == userId;
+          && request.auth.uid == userId;
       }
     }
 
-    // PUBLIC PROFILES
-    // Contains usernames only, not private account information.
     match /publicProfiles/{userId} {
 
-      // Authenticated users can read public usernames.
       allow read: if request.auth != null;
 
-      // Only the profile owner can create or update their profile.
-      allow create, update: if request.auth != null
+      allow create: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
           'uid',
           'username',
-          'updatedAt'
+          'updatedAt',
+          'deleted'
         ])
         && request.resource.data.uid == userId
         && request.resource.data.username is string
         && request.resource.data.username.size() > 0
         && request.resource.data.username.size() <= 50
-        && request.resource.data.updatedAt is int;
+        && request.resource.data.updatedAt is int
+        && request.resource.data.get('deleted', false) == false;
 
-      // Only the profile owner can delete their profile.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'username',
+          'updatedAt',
+          'deleted'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.username is string
+        && request.resource.data.username.size() > 0
+        && request.resource.data.username.size() <= 50
+        && request.resource.data.updatedAt is int
+        && (
+          (
+            resource.data.get('deleted', false) != true
+            && request.resource.data.get('deleted', false) == false
+          )
+          ||
+          (
+            request.resource.data.get('deleted', false) == true
+            && request.resource.data.username == resource.data.username
+          )
+        );
+
       allow delete: if request.auth != null
         && request.auth.uid == userId;
     }
 
-    // ITEMS
     match /items/{itemId} {
 
       allow read: if request.auth != null;
 
       allow create: if request.auth != null
+        && accountIsActive(request.auth.uid)
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.itemType in ['Lost', 'Found']
         && request.resource.data.status == 'Available'
@@ -110,6 +144,7 @@ service cloud.firestore {
         && request.resource.data.itemName.size() <= 100
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 1000
+        && request.resource.data.get('ownerDeleted', false) == false
         && (
           request.resource.data.get('photoBase64', null) == null
           || (
@@ -120,10 +155,9 @@ service cloud.firestore {
 
       allow update: if request.auth != null && (
 
-        // ITEM OWNER: normal item edits and status changes,
-        // but cannot directly mark an item as Returned.
         (
           resource.data.userId == request.auth.uid
+          && accountIsActive(request.auth.uid)
           && request.resource.data.userId == resource.data.userId
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.itemType in ['Lost', 'Found']
@@ -144,8 +178,21 @@ service cloud.firestore {
 
         ||
 
-        // HANDOVER: item can become Returned only when
-        // a valid chat is completed in the same transaction.
+        (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['userName', 'ownerDeleted'])
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasAny(['ownerDeleted'])
+          && request.resource.data.userName == resource.data.userName
+          && request.resource.data.ownerDeleted == true
+        )
+
+        ||
+
         (
           request.resource.data.diff(resource.data)
             .affectedKeys()
@@ -191,7 +238,6 @@ service cloud.firestore {
           ).data.participantIds
 
           && (
-            // FOUND ITEM HANDOVER
             (
               getAfter(
                 /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
@@ -209,7 +255,6 @@ service cloud.firestore {
 
             ||
 
-            // LOST ITEM HANDOVER
             (
               getAfter(
                 /databases/$(database)/documents/chats/$(request.resource.data.handoverChatId)
@@ -230,10 +275,9 @@ service cloud.firestore {
       );
 
       allow delete: if request.auth != null
-                    && resource.data.userId == request.auth.uid;
+        && resource.data.userId == request.auth.uid;
     }
 
-    // CLAIMS
     match /claims/{claimId} {
 
       allow get: if request.auth != null
@@ -250,6 +294,7 @@ service cloud.firestore {
         );
 
       allow create: if request.auth != null
+        && accountIsActive(request.auth.uid)
         && claimId == request.resource.data.itemId + '_' + request.auth.uid
         && request.resource.data.claimantId == request.auth.uid
         && request.resource.data.status == 'Pending'
@@ -263,38 +308,42 @@ service cloud.firestore {
           /databases/$(database)/documents/items/$(request.resource.data.itemId)
         ).data.userId == request.resource.data.itemOwnerId
         && request.resource.data.itemOwnerId != request.auth.uid
+        && accountIsActive(request.resource.data.itemOwnerId)
         && get(
           /databases/$(database)/documents/items/$(request.resource.data.itemId)
         ).data.itemType == 'Found'
         && get(
           /databases/$(database)/documents/items/$(request.resource.data.itemId)
-        ).data.status == 'Available';
+        ).data.status == 'Available'
+        && get(
+          /databases/$(database)/documents/items/$(request.resource.data.itemId)
+        ).data.get('ownerDeleted', false) == false;
 
       allow update: if request.auth != null
         && resource.data.itemOwnerId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['Approved', 'Rejected'];
 
       allow delete: if request.auth != null
-                    && resource.data.claimantId == request.auth.uid;
+        && resource.data.claimantId == request.auth.uid;
     }
 
-    // CHATS
     match /chats/{chatId} {
 
-      // Only participants can read existing chats.
       allow get: if request.auth != null
         && (
           resource == null
           || request.auth.uid in resource.data.participantIds
         );
 
-      // Only participants can list their conversations.
       allow list: if request.auth != null
         && request.auth.uid in resource.data.participantIds;
 
-      // Create valid Found-item claim chats OR Lost-item direct chats.
       allow create: if request.auth != null
+        && accountIsActive(request.auth.uid)
+        && accountIsActive(request.resource.data.finderId)
+        && accountIsActive(request.resource.data.ownerId)
         && request.resource.data.chatId == chatId
         && request.resource.data.participantIds is list
         && request.resource.data.participantIds.size() == 2
@@ -303,7 +352,6 @@ service cloud.firestore {
         && request.resource.data.finderId in request.resource.data.participantIds
         && request.resource.data.ownerId in request.resource.data.participantIds
         && (
-          // FOUND ITEM: Claim chat
           (
             request.resource.data.chatType == 'Claim'
             && exists(
@@ -322,7 +370,6 @@ service cloud.firestore {
 
           ||
 
-          // LOST ITEM: Direct chat
           (
             request.resource.data.chatType == 'Lost'
             && request.resource.data.claimId == ''
@@ -350,7 +397,6 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participantIds
         && (
 
-          // PARTICIPANT NAME REPAIR
           (
             request.resource.data.diff(resource.data)
               .affectedKeys()
@@ -366,10 +412,22 @@ service cloud.firestore {
 
               || (
                 request.resource.data.finderName is string
-                && request.resource.data.finderName
-                  == get(
-                    /databases/$(database)/documents/publicProfiles/$(resource.data.finderId)
-                  ).data.username
+                && (
+                  (
+                    exists(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.finderId)
+                    )
+                    && request.resource.data.finderName == get(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.finderId)
+                    ).data.username
+                  )
+                  || (
+                    !exists(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.finderId)
+                    )
+                    && request.resource.data.finderName == resource.data.finderName
+                  )
+                )
               )
             )
 
@@ -379,22 +437,38 @@ service cloud.firestore {
 
               || (
                 request.resource.data.ownerName is string
-                && request.resource.data.ownerName
-                  == get(
-                    /databases/$(database)/documents/publicProfiles/$(resource.data.ownerId)
-                  ).data.username
+                && (
+                  (
+                    exists(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.ownerId)
+                    )
+                    && request.resource.data.ownerName == get(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.ownerId)
+                    ).data.username
+                  )
+                  || (
+                    !exists(
+                      /databases/$(database)/documents/publicProfiles/$(resource.data.ownerId)
+                    )
+                    && request.resource.data.ownerName == resource.data.ownerName
+                  )
+                )
               )
             )
           )
 
           ||
 
-          // MESSAGE PREVIEW UPDATE
           (
             request.resource.data.diff(resource.data)
               .affectedKeys()
               .hasOnly(['lastMessage', 'lastMessageAt'])
 
+            && accountIsActive(request.auth.uid)
+            && chatRecipientIsActive(
+              resource.data.finderId,
+              resource.data.ownerId
+            )
             && request.resource.data.lastMessage is string
             && request.resource.data.lastMessage.size() <= 2000
             && request.resource.data.lastMessageAt is int
@@ -402,9 +476,9 @@ service cloud.firestore {
 
           ||
 
-          // FINDER: FIRST CONFIRMATION
           (
             request.auth.uid == resource.data.finderId
+            && accountIsActive(request.auth.uid)
             && resource.data.handoverStatus == 'Pending'
             && resource.data.finderConfirmed == false
             && request.resource.data.finderConfirmed == true
@@ -415,9 +489,9 @@ service cloud.firestore {
 
           ||
 
-          // OWNER: FIRST CONFIRMATION
           (
             request.auth.uid == resource.data.ownerId
+            && accountIsActive(request.auth.uid)
             && resource.data.handoverStatus == 'Pending'
             && resource.data.ownerConfirmed == false
             && request.resource.data.ownerConfirmed == true
@@ -428,9 +502,9 @@ service cloud.firestore {
 
           ||
 
-          // FINDER: SECOND CONFIRMATION AND COMPLETION
           (
             request.auth.uid == resource.data.finderId
+            && accountIsActive(request.auth.uid)
             && resource.data.handoverStatus == 'Pending'
             && resource.data.finderConfirmed == false
             && resource.data.ownerConfirmed == true
@@ -462,9 +536,9 @@ service cloud.firestore {
 
           ||
 
-          // OWNER: SECOND CONFIRMATION AND COMPLETION
           (
             request.auth.uid == resource.data.ownerId
+            && accountIsActive(request.auth.uid)
             && resource.data.handoverStatus == 'Pending'
             && resource.data.ownerConfirmed == false
             && resource.data.finderConfirmed == true
@@ -497,23 +571,29 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // MESSAGES
       match /messages/{messageId} {
 
-        // Only chat participants can read messages.
         allow read: if request.auth != null
           && request.auth.uid in get(
             /databases/$(database)/documents/chats/$(chatId)
           ).data.participantIds;
 
-        // Only participants can send messages using their own UID.
         allow create: if request.auth != null
+          && accountIsActive(request.auth.uid)
           && request.resource.data.messageId == messageId
           && request.resource.data.chatId == chatId
           && request.resource.data.senderId == request.auth.uid
           && request.auth.uid in get(
             /databases/$(database)/documents/chats/$(chatId)
           ).data.participantIds
+          && chatRecipientIsActive(
+            get(
+              /databases/$(database)/documents/chats/$(chatId)
+            ).data.finderId,
+            get(
+              /databases/$(database)/documents/chats/$(chatId)
+            ).data.ownerId
+          )
           && request.resource.data.senderName is string
           && request.resource.data.message is string
           && request.resource.data.message.size() > 0
