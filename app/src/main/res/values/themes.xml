@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.SpartanLink" parent="android:Theme.Material.Light.NoActionBar">
+
+        <!-- White background behind system bars -->
+        <item name="android:windowBackground">@android:color/white</item>
+
+        <!-- Light system bars -->
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+
+        <!-- Dark icons on white backgrounds -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- Disable automatic dark contrast overlays -->
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+
+    </style>
+
+</resources>

@@ -1,0 +1,15 @@
+
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.spartanlink",
+      "sha256_cert_fingerprints": [
+        "A4:35:34:9B:3C:01:6A:39:DF:97:57:8A:46:00:24:58:34:BD:98:20:4F:DB:EB:B2:6D:C1:B3:EC:BF:8E:EF:7D"
+      ]
+    }
+  }
+]

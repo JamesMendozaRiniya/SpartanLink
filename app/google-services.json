@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "384425172555",
+    "project_id": "spartanlink-2106c",
+    "storage_bucket": "spartanlink-2106c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:384425172555:android:31d42915faa4c36a8cf7ce",
+        "android_client_info": {
+          "package_name": "com.example.spartanlink"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "384425172555-sbk23tgst19ldaht0e5ui0d9u6kbe8c5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.spartanlink",
+            "certificate_hash": "9a2a373425f28bbc27df9304f3c16a1fa9d8f267"
+          }
+        },
+        {
+          "client_id": "384425172555-f5qf95et0n5ucuqumomifbq6gpct1s7s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCXa_2cXaNqIGbBotaQO-47D_4A1MTuMaI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "384425172555-f5qf95et0n5ucuqumomifbq6gpct1s7s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
