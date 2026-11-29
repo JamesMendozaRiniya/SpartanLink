@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.viewmodel
 
 import android.util.Patterns
@@ -35,6 +36,16 @@ class AuthViewModel : ViewModel() {
         successMessage = null
     }
 
+    private suspend fun execute(
+        action: suspend () -> Result<Unit>
+    ): Result<Unit> {
+        return try {
+            action()
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun signInWithGoogle(
         idToken: String,
         onResult: (Boolean) -> Unit
@@ -46,16 +57,20 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.signInWithGoogle(idToken)
+            try {
+                val result = execute {
+                    repository.signInWithGoogle(idToken)
+                }
 
-            isLoading = false
+                if (result.isFailure) {
+                    errorMessage = result.exceptionOrNull()?.localizedMessage
+                        ?: "Unable to sign in with Google."
+                }
 
-            if (result.isFailure) {
-                errorMessage = result.exceptionOrNull()?.localizedMessage
-                    ?: "Unable to sign in with Google."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -70,18 +85,22 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.linkGoogleAccount(idToken)
+            try {
+                val result = execute {
+                    repository.linkGoogleAccount(idToken)
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    successMessage = "Google account linked successfully."
+                } else {
+                    errorMessage = result.exceptionOrNull()?.localizedMessage
+                        ?: "Unable to link your Google account."
+                }
 
-            if (result.isSuccess) {
-                successMessage = "Google account linked successfully."
-            } else {
-                errorMessage = result.exceptionOrNull()?.localizedMessage
-                    ?: "Unable to link your Google account."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -92,11 +111,17 @@ class AuthViewModel : ViewModel() {
             isLoading = true
             errorMessage = null
 
-            val result = repository.getUserProfile()
+            try {
+                val result = repository.getUserProfile()
+                userProfile = result.getOrNull()
 
-            userProfile = result.getOrNull()
-
-            isLoading = false
+                if (result.isFailure) {
+                    errorMessage = result.exceptionOrNull()?.localizedMessage
+                        ?: "Unable to load your account information."
+                }
+            } finally {
+                isLoading = false
+            }
         }
     }
 
@@ -140,24 +165,27 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.registerUser(
-                username = username.trim(),
-                email = email.trim(),
-                password = password
-            )
+            try {
+                val result = execute {
+                    repository.registerUser(
+                        username = username.trim(),
+                        email = email.trim(),
+                        password = password
+                    )
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    successMessage =
+                        "Account created! A verification link has been sent to your email. Please verify your email before logging in."
+                } else {
+                    errorMessage =
+                        "Unable to create account. Please try again."
+                }
 
-            if (result.isSuccess) {
-                successMessage =
-                    "Account created! A verification link has been sent to your email. Please verify your email before logging in."
-                errorMessage = null
-            } else {
-                errorMessage =
-                    "Unable to create account. Please try again."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -187,21 +215,25 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.loginUser(
-                email = email.trim(),
-                password = password
-            )
+            try {
+                val result = execute {
+                    repository.loginUser(
+                        email = email.trim(),
+                        password = password
+                    )
+                }
 
-            isLoading = false
+                errorMessage = if (result.isFailure) {
+                    result.exceptionOrNull()?.message
+                        ?: "Incorrect email or password. Please try again."
+                } else {
+                    null
+                }
 
-            errorMessage = if (result.isFailure) {
-                result.exceptionOrNull()?.message
-                    ?: "Incorrect email or password. Please try again."
-            } else {
-                null
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -215,19 +247,23 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.resendVerificationEmail()
+            try {
+                val result = execute {
+                    repository.resendVerificationEmail()
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    successMessage =
+                        "A new verification email has been sent."
+                } else {
+                    errorMessage =
+                        "Unable to send verification email. Please try again."
+                }
 
-            if (result.isSuccess) {
-                successMessage =
-                    "A new verification email has been sent."
-            } else {
-                errorMessage =
-                    "Unable to send verification email. Please try again."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -241,26 +277,28 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.refreshEmailVerification()
+            try {
+                val result = repository.refreshEmailVerification()
 
-            isLoading = false
-
-            if (result.isSuccess) {
-                if (result.getOrNull() == true) {
-                    successMessage =
-                        "Your email has been verified successfully. You can now log in."
-                    errorMessage = null
+                if (result.isSuccess) {
+                    if (result.getOrNull() == true) {
+                        successMessage =
+                            "Your email has been verified successfully. You can now log in."
+                        errorMessage = null
+                    } else {
+                        errorMessage =
+                            "Your email is not verified yet. Please check your inbox and click the verification link."
+                    }
                 } else {
                     errorMessage =
-                        "Your email is not verified yet. Please check your inbox and click the verification link."
+                        result.exceptionOrNull()?.localizedMessage
+                            ?: "Unable to check email verification. Please try again."
                 }
-            } else {
-                errorMessage =
-                    result.exceptionOrNull()?.localizedMessage
-                        ?: "Unable to check email verification. Please try again."
-            }
 
-            onResult(result.getOrNull() == true)
+                onResult(result.getOrNull() == true)
+            } finally {
+                isLoading = false
+            }
         }
     }
 
@@ -304,30 +342,35 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.updateUserProfile(
-                username = username,
-                currentPassword = currentPassword,
-                newPassword = newPassword
-            )
-
-            isLoading = false
-
-            if (result.isSuccess) {
-                userProfile = userProfile?.copy(
-                    username = username.trim()
-                )
-                successMessage =
-                    "Account information updated successfully."
-                errorMessage = null
-            } else {
-                errorMessage = if (newPassword.isNotBlank()) {
-                    "Unable to update account. Check your current password and try again."
-                } else {
-                    "Unable to update username. Please try again."
+            try {
+                val result = execute {
+                    repository.updateUserProfile(
+                        username = username,
+                        currentPassword = currentPassword,
+                        newPassword = newPassword
+                    )
                 }
-            }
 
-            onResult(result.isSuccess)
+                if (result.isSuccess) {
+                    userProfile = userProfile?.copy(
+                        username = username.trim()
+                    )
+
+                    successMessage =
+                        "Account information updated successfully."
+                    errorMessage = null
+                } else {
+                    errorMessage = if (newPassword.isNotBlank()) {
+                        "Unable to update account. Check your current password and try again."
+                    } else {
+                        "Unable to update username. Please try again."
+                    }
+                }
+
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
+            }
         }
     }
 
@@ -357,23 +400,27 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.updateEmail(
-                newEmail = newEmail.trim(),
-                currentPassword = currentPassword
-            )
+            try {
+                val result = execute {
+                    repository.updateEmail(
+                        newEmail = newEmail.trim(),
+                        currentPassword = currentPassword
+                    )
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    successMessage =
+                        "Verification link sent to your new email address. Please verify it to complete the change."
+                    errorMessage = null
+                } else {
+                    errorMessage =
+                        "Unable to update email. Check your current password and try again."
+                }
 
-            if (result.isSuccess) {
-                successMessage =
-                    "Verification link sent to your new email address. Please verify it to complete the change."
-                errorMessage = null
-            } else {
-                errorMessage =
-                    "Unable to update email. Check your current password and try again."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -387,19 +434,24 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.refreshUserEmail()
+            try {
+                val result = execute {
+                    repository.refreshUserEmail()
+                }
 
-            if (result.isSuccess) {
-                val profileResult = repository.getUserProfile()
-                userProfile = profileResult.getOrNull()
-                successMessage = "Email address updated successfully."
-            } else {
-                errorMessage =
-                    "Unable to refresh your email address. Please try again."
+                if (result.isSuccess) {
+                    val profileResult = repository.getUserProfile()
+                    userProfile = profileResult.getOrNull()
+                    successMessage = "Email address updated successfully."
+                } else {
+                    errorMessage =
+                        "Unable to refresh your email address. Please try again."
+                }
+
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            isLoading = false
-            onResult(result.isSuccess)
         }
     }
 
@@ -420,23 +472,27 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.deleteAccount(currentPassword)
+            try {
+                val result = execute {
+                    repository.deleteAccount(currentPassword)
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    userProfile = null
+                    errorMessage = null
+                    successMessage = null
+                } else {
+                    errorMessage =
+                        result.exceptionOrNull()?.localizedMessage
+                            ?: "Unable to delete account. Please try again."
+                }
 
-            if (result.isSuccess) {
-                userProfile = null
-                errorMessage = null
-                successMessage = null
-            } else {
-                errorMessage =
-                    "Unable to delete account. Please check your current password and try again."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
-
 
     fun deleteAccountWithGoogle(
         idToken: String,
@@ -449,21 +505,25 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.deleteAccountWithGoogle(idToken)
+            try {
+                val result = execute {
+                    repository.deleteAccountWithGoogle(idToken)
+                }
 
-            isLoading = false
+                if (result.isSuccess) {
+                    userProfile = null
+                    errorMessage = null
+                    successMessage = null
+                } else {
+                    errorMessage =
+                        result.exceptionOrNull()?.localizedMessage
+                            ?: "Unable to delete account. Please try again."
+                }
 
-            if (result.isSuccess) {
-                userProfile = null
-                errorMessage = null
-                successMessage = null
-            } else {
-                errorMessage =
-                    result.exceptionOrNull()?.localizedMessage
-                        ?: "Unable to delete account. Please try again."
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
             }
-
-            onResult(result.isSuccess)
         }
     }
 
@@ -475,12 +535,23 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             successMessage = null
 
-            val result = repository.logoutUser()
+            try {
+                val result = execute {
+                    repository.logoutUser()
+                }
 
-            userProfile = null
-            isLoading = false
+                if (result.isSuccess) {
+                    userProfile = null
+                } else {
+                    errorMessage =
+                        result.exceptionOrNull()?.localizedMessage
+                            ?: "Unable to log out. Please try again."
+                }
 
-            onResult(result.isSuccess)
+                onResult(result.isSuccess)
+            } finally {
+                isLoading = false
+            }
         }
     }
 }

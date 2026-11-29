@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.data.model
 
 import com.example.spartanlink.util.DateUtils
@@ -33,9 +34,13 @@ fun List<Item>.applyFilters(
     todayUtc: Long = DateUtils.todayUtcMillis()
 ): List<Item> {
     val query = filters.query.trim()
-    val cutoff = filters.dateRange.days?.let { todayUtc - it * DateUtils.DAY_MILLIS }
+    val cutoff = filters.dateRange.days?.let {
+        todayUtc - it * DateUtils.DAY_MILLIS
+    }
 
     return filter { item ->
+        val notReturned = item.status != Item.RETURNED
+
         val typeMatches = when (filters.type) {
             Item.LOST -> item.itemType == Item.LOST
             Item.FOUND -> item.itemType == Item.FOUND
@@ -49,9 +54,16 @@ fun List<Item>.applyFilters(
         val dateMatches = cutoff == null || item.dateReported >= cutoff
 
         val queryMatches = query.isEmpty() ||
-                listOf(item.itemName, item.description, item.category, item.location)
-                    .any { it.contains(query, ignoreCase = true) }
+                listOf(
+                    item.itemName,
+                    item.description,
+                    item.category,
+                    item.location
+                ).any {
+                    it.contains(query, ignoreCase = true)
+                }
 
-        typeMatches && categoryMatches && dateMatches && queryMatches
+        notReturned && typeMatches && categoryMatches &&
+                dateMatches && queryMatches
     }
 }

@@ -1,3 +1,4 @@
+
 package com.example.spartanlink.data.model
 
 data class Item(
@@ -14,7 +15,9 @@ data class Item(
     val itemType: String = LOST,
     val status: String = AVAILABLE,
     val createdAt: Long = 0L,
-    val claimedBy: String? = null
+    val claimedBy: String? = null,
+    val ownerDeleted: Boolean = false,
+    val otherUserDeleted: Boolean = false
 ) {
     companion object {
         const val LOST = "Lost"

@@ -1,40 +1,43 @@
+
 package com.example.spartanlink.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.firebase.auth.ActionCodeSettings
 import com.google.firebase.auth.FirebaseAuth
-
-private val ForgotRed = Color(0xFFC8102E)
-private val ForgotNavy = Color(0xFF17243B)
-private val ForgotBackground = Color(0xFFF6F7FC)
-private val ForgotGray = Color(0xFF777777)
+import com.example.spartanlink.ui.components.SpartanScreenBackground
+import com.example.spartanlink.ui.components.performAppHaptic
 
 @Composable
 fun ForgotPasswordScreen(
-    initialResetCode: String? = null,
+    initialResetCode: String?,
     onBackToLogin: () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val auth = remember { FirebaseAuth.getInstance() }
+
     var email by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -43,530 +46,617 @@ fun ForgotPasswordScreen(
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
     var isLoading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    var isSuccess by remember { mutableStateOf(false) }
+    var resetCodeValid by remember { mutableStateOf(false) }
+    var emailSent by remember { mutableStateOf(false) }
+    var passwordUpdated by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var resetEmail by remember { mutableStateOf("") }
 
-    var isResetMode by remember {
-        mutableStateOf(!initialResetCode.isNullOrBlank())
-    }
-
-    var isCodeValid by remember { mutableStateOf(false) }
-
-    val auth = remember { FirebaseAuth.getInstance() }
+    val hasResetCode = !initialResetCode.isNullOrBlank()
 
     LaunchedEffect(initialResetCode) {
-        val code = initialResetCode
-
-        if (!code.isNullOrBlank()) {
+        if (hasResetCode) {
             isLoading = true
-            message = "Verifying your password reset link..."
+            message = null
 
-            auth.verifyPasswordResetCode(code)
+            auth.verifyPasswordResetCode(initialResetCode!!)
                 .addOnCompleteListener { task ->
                     isLoading = false
 
                     if (task.isSuccessful) {
-                        email = task.result
-                        isCodeValid = true
-                        isResetMode = true
-                        message = ""
+                        resetCodeValid = true
+                        resetEmail = task.result
                     } else {
-                        isCodeValid = false
-                        isSuccess = false
-                        message =
-                            "This password reset link is invalid or has expired. Please request a new one."
+                        resetCodeValid = false
+                        message = "This password reset link is invalid or has expired. Please request a new one."
                     }
                 }
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ForgotBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-
-        Text(
-            text = "SPARTANLINK",
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = ForgotRed,
-            letterSpacing = 3.sp
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Icon(
-            imageVector = Icons.Default.Lock,
-            contentDescription = null,
-            tint = ForgotRed,
-            modifier = Modifier.size(48.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = if (isResetMode) {
-                "Reset Password"
-            } else {
-                "Forgot Password?"
-            },
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold,
-            color = ForgotNavy
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = if (isResetMode) {
-                "Create a new password for your SpartanLink account."
-            } else {
-                "Don't worry! Enter your registered email address and we'll send you a reset link."
-            },
-            fontSize = 14.sp,
-            color = ForgotGray,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            ),
-            elevation = CardDefaults.cardElevation(
-                defaultElevation = 5.dp
-            )
+    SpartanScreenBackground {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
         ) {
+            val veryCompact = maxHeight < 650.dp
+            val compact = maxHeight < 750.dp
+
+            val pagePadding = if (compact) 18.dp else 24.dp
+
+            val fieldHeight = when {
+                veryCompact -> 46.dp
+                compact -> 48.dp
+                else -> 52.dp
+            }
+
+            val sectionSpacing = if (compact) 12.dp else 18.dp
+            val buttonHeight = if (compact) 46.dp else 50.dp
+
+            val heroHeight = when {
+                veryCompact -> 115.dp
+                compact -> 135.dp
+                else -> 150.dp
+            }
+
+            val contentVerticalPadding = if (compact) 8.dp else 12.dp
+            val bodyMinHeight = (
+                    maxHeight - heroHeight - contentVerticalPadding * 2
+                    ).coerceAtLeast(0.dp)
+
+            val title = when {
+                passwordUpdated -> "Password Updated"
+                emailSent -> "Check Your Email"
+                hasResetCode -> "Reset Password"
+                else -> "Forgot Password?"
+            }
+
+            val subtitle = when {
+                passwordUpdated -> "Your SpartanLink account is ready to use again."
+                emailSent -> "Follow the instructions sent to your email address."
+                hasResetCode -> "Create a new password for your account."
+                else -> "Enter your email address and we'll send you a reset link."
+            }
+
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxSize()
             ) {
-
-                if (!isResetMode) {
-
-
-                    ForgotFieldLabel("Email Address")
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = {
-                            email = it
-                            message = ""
-                            isSuccess = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text("Enter your email address")
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Email,
-                                contentDescription = null,
-                                tint = ForgotNavy
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(heroHeight)
+                        .clip(
+                            RoundedCornerShape(
+                                bottomStart = 30.dp,
+                                bottomEnd = 30.dp
                             )
-                        },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Email
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = forgotFieldColors()
-                    )
-
-                } else if (isCodeValid) {
-
-
-                    ForgotFieldLabel("Registered Email")
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = false,
-                        singleLine = true,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Email,
-                                contentDescription = null,
-                                tint = ForgotNavy
-                            )
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            disabledTextColor = ForgotNavy,
-                            disabledLabelColor = ForgotNavy,
-                            disabledBorderColor = Color.LightGray
                         )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-
-                    ForgotFieldLabel("New Password")
-
-                    OutlinedTextField(
-                        value = newPassword,
-                        onValueChange = {
-                            newPassword = it
-                            message = ""
-                            isSuccess = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text("Enter new password")
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = ForgotNavy
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = {
-                                    passwordVisible = !passwordVisible
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (passwordVisible) {
-                                        Icons.Default.VisibilityOff
-                                    } else {
-                                        Icons.Default.Visibility
-                                    },
-                                    contentDescription = "Toggle password visibility",
-                                    tint = ForgotNavy
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    colorScheme.primary,
+                                    lerp(
+                                        colorScheme.primary,
+                                        Color.Black,
+                                        0.30f
+                                    )
                                 )
-                            }
-                        },
-                        singleLine = true,
-                        visualTransformation = if (passwordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = forgotFieldColors()
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-
-                    ForgotFieldLabel("Confirm New Password")
-
-                    OutlinedTextField(
-                        value = confirmPassword,
-                        onValueChange = {
-                            confirmPassword = it
-                            message = ""
-                            isSuccess = false
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = {
-                            Text("Confirm your new password")
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = ForgotNavy
                             )
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = {
-                                    confirmPasswordVisible =
-                                        !confirmPasswordVisible
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (confirmPasswordVisible) {
-                                        Icons.Default.VisibilityOff
-                                    } else {
-                                        Icons.Default.Visibility
-                                    },
-                                    contentDescription = "Toggle confirm password visibility",
-                                    tint = ForgotNavy
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        visualTransformation = if (confirmPasswordVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Password
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = forgotFieldColors()
+                        )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(170.dp)
+                            .align(Alignment.TopEnd)
+                            .offset(x = 55.dp, y = (-55).dp)
+                            .background(
+                                Color.White.copy(alpha = 0.08f),
+                                CircleShape
+                            )
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "Password must contain at least 6 characters.",
-                        fontSize = 12.sp,
-                        color = ForgotGray,
-                        modifier = Modifier.fillMaxWidth()
+                    Box(
+                        modifier = Modifier
+                            .size(105.dp)
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-35).dp, y = 38.dp)
+                            .background(
+                                Color.White.copy(alpha = 0.07f),
+                                CircleShape
+                            )
                     )
-                }
 
-
-                if (message.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSuccess) {
-                            Color(0xFFE8F5E9)
-                        } else {
-                            Color(0xFFFFEBEE)
-                        }
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(horizontal = pagePadding)
                     ) {
                         Text(
-                            text = message,
-                            modifier = Modifier.padding(12.dp),
-                            fontSize = 13.sp,
-                            color = if (isSuccess) {
-                                Color(0xFF2E7D32)
-                            } else {
-                                ForgotRed
-                            }
+                            text = title,
+                            color = colorScheme.onPrimary,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            lineHeight = 38.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = subtitle,
+                            color = colorScheme.onPrimary.copy(alpha = 0.92f),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 20.sp
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
-
-
-                if (!isSuccess) {
-                    Button(
-                        onClick = {
-                            if (!isResetMode) {
-
-                                if (email.isBlank()) {
-                                    message = "Please enter your email address."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                if (!android.util.Patterns.EMAIL_ADDRESS
-                                        .matcher(email.trim())
-                                        .matches()
-                                ) {
-                                    message = "Please enter a valid email address."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                isLoading = true
-                                message = ""
-
-                                val actionCodeSettings =
-                                    ActionCodeSettings.newBuilder()
-                                        .setUrl(
-                                            "https://spartanlink-2106c.firebaseapp.com"
-                                        )
-                                        .setHandleCodeInApp(true)
-                                        .setAndroidPackageName(
-                                            "com.example.spartanlink",
-                                            false,
-                                            null
-                                        )
-                                        .build()
-
-                                auth.sendPasswordResetEmail(
-                                    email.trim(),
-                                    actionCodeSettings
-                                ).addOnCompleteListener { task ->
-                                    isLoading = false
-
-                                    if (task.isSuccessful) {
-                                        isSuccess = true
-                                        message =
-                                            "Password reset link sent. Please check your email and open the link on this device."
-                                    } else {
-                                        isSuccess = false
-                                        message =
-                                            task.exception?.localizedMessage
-                                                ?: "Unable to send reset email. Please try again."
-                                    }
-                                }
-
-                            } else {
-
-                                if (!isCodeValid ||
-                                    initialResetCode.isNullOrBlank()
-                                ) {
-                                    message =
-                                        "Your reset link is invalid or expired. Please request a new one."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                if (newPassword.isBlank() ||
-                                    confirmPassword.isBlank()
-                                ) {
-                                    message =
-                                        "Please fill in both password fields."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                if (newPassword.length < 6) {
-                                    message =
-                                        "Password must contain at least 6 characters."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                if (newPassword != confirmPassword) {
-                                    message = "Passwords do not match."
-                                    isSuccess = false
-                                    return@Button
-                                }
-
-                                isLoading = true
-                                message = ""
-
-                                auth.confirmPasswordReset(
-                                    initialResetCode,
-                                    newPassword
-                                ).addOnCompleteListener { task ->
-                                    isLoading = false
-
-                                    if (task.isSuccessful) {
-                                        isSuccess = true
-                                        isCodeValid = false
-                                        message =
-                                            "Your password has been reset successfully. You can now log in with your new password."
-                                    } else {
-                                        isSuccess = false
-                                        message =
-                                            task.exception?.localizedMessage
-                                                ?: "Unable to reset password. Please request a new link."
-                                    }
-                                }
-                            }
-                        },
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
-                        enabled = !isLoading &&
-                                (!isResetMode || isCodeValid),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ForgotRed
-                        )
+                            .heightIn(min = bodyMinHeight)
+                            .padding(
+                                horizontal = pagePadding,
+                                vertical = contentVerticalPadding
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
+                        when {
+                            passwordUpdated || emailSent -> {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2E7D32),
+                                    modifier = Modifier.size(54.dp)
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Text(
+                                    text = if (passwordUpdated) {
+                                        "Password Changed Successfully"
+                                    } else {
+                                        "Reset Link Sent"
+                                    },
+                                    color = colorScheme.onSurface,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = if (passwordUpdated) {
+                                        "You can now log in using your new password."
+                                    } else {
+                                        "If an account exists for this email, a password reset link will be sent. Check your inbox and spam folder."
+                                    },
+                                    color = colorScheme.onSurfaceVariant,
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp
+                                )
+                            }
+
+                            hasResetCode -> {
+                                if (isLoading) {
+                                    CircularProgressIndicator(
+                                        color = colorScheme.primary
+                                    )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Text(
+                                        text = "Verifying reset link...",
+                                        color = colorScheme.onSurfaceVariant,
+                                        fontSize = 13.sp
+                                    )
+                                } else if (resetCodeValid) {
+                                    Text(
+                                        text = "New Password",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.onSurface
+                                    )
+
+                                    OutlinedTextField(
+                                        value = newPassword,
+                                        onValueChange = {
+                                            newPassword = it
+                                            message = null
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(fieldHeight),
+                                        placeholder = {
+                                            Text(
+                                                "Enter your new password",
+                                                fontSize = 13.sp
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Filled.Lock,
+                                                contentDescription = null,
+                                                tint = colorScheme.primary
+                                            )
+                                        },
+                                        trailingIcon = {
+                                            IconButton(
+                                                onClick = {
+                                                    passwordVisible = !passwordVisible
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (passwordVisible) {
+                                                        Icons.Filled.VisibilityOff
+                                                    } else {
+                                                        Icons.Filled.Visibility
+                                                    },
+                                                    contentDescription = if (passwordVisible) {
+                                                        "Hide password"
+                                                    } else {
+                                                        "Show password"
+                                                    },
+                                                    tint = colorScheme.primary
+                                                )
+                                            }
+                                        },
+                                        singleLine = true,
+                                        visualTransformation = if (passwordVisible) {
+                                            VisualTransformation.None
+                                        } else {
+                                            PasswordVisualTransformation()
+                                        },
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Password
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = forgotFieldColors()
+                                    )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Text(
+                                        text = "Confirm New Password",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorScheme.onSurface
+                                    )
+
+                                    OutlinedTextField(
+                                        value = confirmPassword,
+                                        onValueChange = {
+                                            confirmPassword = it
+                                            message = null
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(fieldHeight),
+                                        placeholder = {
+                                            Text(
+                                                "Re-enter your new password",
+                                                fontSize = 13.sp
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Filled.Lock,
+                                                contentDescription = null,
+                                                tint = colorScheme.primary
+                                            )
+                                        },
+                                        trailingIcon = {
+                                            IconButton(
+                                                onClick = {
+                                                    confirmPasswordVisible =
+                                                        !confirmPasswordVisible
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (confirmPasswordVisible) {
+                                                        Icons.Filled.VisibilityOff
+                                                    } else {
+                                                        Icons.Filled.Visibility
+                                                    },
+                                                    contentDescription = if (confirmPasswordVisible) {
+                                                        "Hide password"
+                                                    } else {
+                                                        "Show password"
+                                                    },
+                                                    tint = colorScheme.primary
+                                                )
+                                            }
+                                        },
+                                        singleLine = true,
+                                        visualTransformation = if (confirmPasswordVisible) {
+                                            VisualTransformation.None
+                                        } else {
+                                            PasswordVisualTransformation()
+                                        },
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Password
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = forgotFieldColors()
+                                    )
+
+                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                    Text(
+                                        text = "Password must contain at least 6 characters.",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        fontSize = 11.sp,
+                                        color = colorScheme.onSurfaceVariant
+                                    )
+
+                                    if (message != null) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+
+                                        Text(
+                                            text = message!!,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = colorScheme.error,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(sectionSpacing))
+
+                                    Button(
+                                        onClick = {
+                                            when {
+                                                newPassword.length < 6 -> {
+                                                    message = "Password must contain at least 6 characters."
+                                                }
+
+                                                newPassword != confirmPassword -> {
+                                                    message = "Passwords do not match."
+                                                }
+
+                                                else -> {
+                                                    isLoading = true
+                                                    message = null
+
+                                                    auth.confirmPasswordReset(
+                                                        initialResetCode!!,
+                                                        newPassword
+                                                    ).addOnCompleteListener { task ->
+                                                        isLoading = false
+
+                                                        if (task.isSuccessful) {
+                                                            performAppHaptic(context)
+                                                            passwordUpdated = true
+                                                        } else {
+                                                            message = task.exception?.localizedMessage
+                                                                ?: "Unable to reset your password. Please try again."
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(buttonHeight),
+                                        enabled = !isLoading,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colorScheme.primary,
+                                            contentColor = colorScheme.onPrimary
+                                        )
+                                    ) {
+                                        if (isLoading) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(19.dp),
+                                                color = colorScheme.onPrimary,
+                                                strokeWidth = 2.dp
+                                            )
+                                        } else {
+                                            Text(
+                                                "UPDATE PASSWORD",
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 1.sp
+                                            )
+                                        }
+                                    }
+                                } else if (message != null) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = colorScheme.error,
+                                        modifier = Modifier.size(44.dp)
+                                    )
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text(
+                                        text = message!!,
+                                        color = colorScheme.error,
+                                        fontSize = 13.sp,
+                                        lineHeight = 19.sp
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                Text(
+                                    text = "Email Address",
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 4.dp),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onSurface
+                                )
+
+                                OutlinedTextField(
+                                    value = email,
+                                    onValueChange = {
+                                        email = it
+                                        message = null
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(fieldHeight),
+                                    placeholder = {
+                                        Text(
+                                            "Enter your registered email",
+                                            fontSize = 13.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Filled.Email,
+                                            contentDescription = null,
+                                            tint = colorScheme.primary
+                                        )
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Email
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = forgotFieldColors()
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = "If an account exists for this email, a password reset link will be sent.",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    fontSize = 12.sp,
+                                    color = colorScheme.onSurfaceVariant,
+                                    lineHeight = 18.sp
+                                )
+
+                                if (message != null) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text(
+                                        text = message!!,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = colorScheme.error,
+                                        fontSize = 13.sp
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(sectionSpacing))
+
+                                Button(
+                                    onClick = {
+                                        if (email.isBlank()) {
+                                            message = "Please enter your email address."
+                                            return@Button
+                                        }
+
+                                        isLoading = true
+                                        message = null
+
+                                        auth.sendPasswordResetEmail(email.trim())
+                                            .addOnCompleteListener { task ->
+                                                isLoading = false
+
+                                                if (task.isSuccessful) {
+                                                    performAppHaptic(context)
+                                                    emailSent = true
+                                                } else {
+                                                    message = task.exception?.localizedMessage
+                                                        ?: "Unable to send the reset link. Please try again."
+                                                }
+                                            }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(buttonHeight),
+                                    enabled = !isLoading,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colorScheme.primary,
+                                        contentColor = colorScheme.onPrimary
+                                    )
+                                ) {
+                                    if (isLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(19.dp),
+                                            color = colorScheme.onPrimary,
+                                            strokeWidth = 2.dp
+                                        )
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Text("Sending...")
+                                    } else {
+                                        Text(
+                                            "SEND RESET LINK",
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(sectionSpacing))
+
+                        TextButton(
+                            onClick = {
+                                performAppHaptic(context)
+                                onBackToLogin()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
-                        } else {
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
                             Text(
-                                text = if (isResetMode) {
-                                    "RESET PASSWORD"
-                                } else {
-                                    "SEND RESET LINK"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
+                                text = "Back to Login",
+                                color = colorScheme.primary,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                    }
-                }
 
+                        Spacer(modifier = Modifier.height(4.dp))
 
-                if (isResetMode && !isCodeValid && !isLoading) {
-                    TextButton(
-                        onClick = {
-                            isResetMode = false
-                            isCodeValid = false
-                            isSuccess = false
-                            message = ""
-                            newPassword = ""
-                            confirmPassword = ""
-                        }
-                    ) {
                         Text(
-                            text = "Request a New Link",
-                            color = ForgotRed,
-                            fontWeight = FontWeight.SemiBold
+                            text = "S P A R T A N L I N K",
+                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
                         )
                     }
-                }
-
-
-                TextButton(
-                    onClick = onBackToLogin,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Back to Login",
-                        color = ForgotNavy,
-                        fontWeight = FontWeight.SemiBold
-                    )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "SECURE YOUR SPARTANLINK ACCOUNT",
-            fontSize = 11.sp,
-            color = ForgotGray,
-            letterSpacing = 1.sp
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun ForgotFieldLabel(label: String) {
-    Text(
-        text = label,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 7.dp),
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = ForgotNavy
+private fun forgotFieldColors(): TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+
+    return OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colorScheme.primary,
+        unfocusedBorderColor = colorScheme.outline,
+        focusedTextColor = colorScheme.onSurface,
+        unfocusedTextColor = colorScheme.onSurface,
+        cursorColor = colorScheme.primary,
+        focusedContainerColor = colorScheme.surface,
+        unfocusedContainerColor = colorScheme.surface
     )
 }
-
-@Composable
-private fun forgotFieldColors() =
-    OutlinedTextFieldDefaults.colors(
-        focusedTextColor = ForgotNavy,
-        unfocusedTextColor = ForgotNavy,
-        cursorColor = ForgotRed,
-        focusedBorderColor = ForgotRed,
-        unfocusedBorderColor = Color.LightGray,
-        focusedLabelColor = ForgotRed,
-        unfocusedLabelColor = ForgotNavy
-    )
