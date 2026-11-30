@@ -922,6 +922,10 @@ fun AppNavigation(
                                     chatViewModel.isConfirmingHandover,
                                 handoverMessage =
                                     chatViewModel.handoverMessage,
+                                isReleasingItem =
+                                    chatViewModel.isReleasingItem,
+                                releaseMessage =
+                                    chatViewModel.releaseMessage,
                                 onBack = {
                                     chatViewModel.clearMessages()
                                     navController.popBackStack()
@@ -944,6 +948,9 @@ fun AppNavigation(
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
+                                },
+                                onReleaseItem = {
+                                    chatViewModel.releaseClaimedItem()
                                 }
                             )
                         } else {

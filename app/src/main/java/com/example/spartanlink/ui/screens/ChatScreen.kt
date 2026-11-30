@@ -52,7 +52,10 @@ fun ChatScreen(
     onStartHandover: () -> Unit,
     isConfirmingHandover: Boolean = false,
     handoverMessage: String? = null,
-    onConfirmHandover: () -> Unit = onStartHandover
+    onConfirmHandover: () -> Unit = onStartHandover,
+    isReleasingItem: Boolean = false,
+    releaseMessage: String? = null,
+    onReleaseItem: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -61,6 +64,7 @@ fun ChatScreen(
     var messageText by remember { mutableStateOf("") }
     var showHandoverSheet by remember { mutableStateOf(false) }
     var showCompletionDialog by remember { mutableStateOf(false) }
+    var showReleaseDialog by remember { mutableStateOf(false) }
 
     val isFinder = currentUserId == chat.finderId
 
@@ -78,6 +82,12 @@ fun ChatScreen(
 
     val isHandoverCompleted =
         chat.handoverStatus == Chat.HANDOVER_COMPLETED
+
+    val canReleaseItem =
+        isFinder &&
+                chat.chatType == Chat.CLAIM_CHAT &&
+                chat.otherUserDeleted &&
+                !isHandoverCompleted
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -177,17 +187,37 @@ fun ChatScreen(
                     }
                 }
 
-                if (!isHandoverCompleted) {
-                    HandoverActionCard(
-                        hasCurrentUserConfirmed = hasCurrentUserConfirmed,
-                        onClick = {
-                            performAppHaptic(context)
-                            onStartHandover()
-                            showHandoverSheet = true
+                when {
+                    isHandoverCompleted -> {
+                        CompletedHandoverBanner()
+                    }
+
+                    canReleaseItem -> {
+                        ReleaseItemActionCard(
+                            isReleasingItem = isReleasingItem,
+                            onClick = {
+                                performAppHaptic(context)
+                                showReleaseDialog = true
+                            }
+                        )
+
+                        if (!releaseMessage.isNullOrBlank()) {
+                            ReleaseSuccessMessage(
+                                message = releaseMessage
+                            )
                         }
-                    )
-                } else {
-                    CompletedHandoverBanner()
+                    }
+
+                    !chat.otherUserDeleted -> {
+                        HandoverActionCard(
+                            hasCurrentUserConfirmed = hasCurrentUserConfirmed,
+                            onClick = {
+                                performAppHaptic(context)
+                                onStartHandover()
+                                showHandoverSheet = true
+                            }
+                        )
+                    }
                 }
 
                 MessageComposer(
@@ -218,6 +248,92 @@ fun ChatScreen(
                 onConfirmHandover()
             }
         )
+    }
+
+    if (showReleaseDialog && canReleaseItem) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isReleasingItem) {
+                    showReleaseDialog = false
+                }
+            },
+            containerColor = colors.surface,
+            icon = {
+                Surface(
+                    modifier = Modifier.size(60.dp),
+                    shape = CircleShape,
+                    color = colors.errorContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "↻",
+                            color = colors.onErrorContainer,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = "Release Claimed Item?",
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "The claimant's account has been deleted and the handover is incomplete. Releasing this item will change its status back to Available so other users can claim it. The existing conversation and claim records will be preserved.",
+                    color = colors.onSurfaceVariant
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isReleasingItem,
+                    onClick = {
+                        performAppHaptic(context)
+                        showReleaseDialog = false
+                    }
+                ) {
+                    Text(
+                        text = "Keep Claimed",
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isReleasingItem,
+                    onClick = {
+                        performAppHaptic(context)
+                        onReleaseItem()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError
+                    )
+                ) {
+                    if (isReleasingItem) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = colors.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = "Release Item",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    LaunchedEffect(releaseMessage) {
+        if (!releaseMessage.isNullOrBlank()) {
+            showReleaseDialog = false
+        }
     }
 
     if (showCompletionDialog) {
@@ -271,6 +387,132 @@ fun ChatScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun ReleaseItemActionCard(
+    isReleasingItem: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 7.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(
+            1.dp,
+            colors.error.copy(alpha = 0.35f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(
+                        colors.errorContainer,
+                        RoundedCornerShape(13.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "↻",
+                    color = colors.onErrorContainer,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 11.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "Claimant account deleted",
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge
+                )
+
+                Text(
+                    text = "You can release this item to make it available again.",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Button(
+                onClick = onClick,
+                enabled = !isReleasingItem,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(
+                    horizontal = 12.dp,
+                    vertical = 9.dp
+                ),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError
+                )
+            ) {
+                if (isReleasingItem) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(17.dp),
+                        color = colors.onError,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Release",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseSuccessMessage(
+    message: String
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = colors.tertiaryContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "✓",
+                color = colors.onTertiaryContainer,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.width(9.dp))
+
+            Text(
+                text = message,
+                color = colors.onTertiaryContainer,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
