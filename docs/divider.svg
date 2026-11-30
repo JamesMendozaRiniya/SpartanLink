@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 44" width="1200" height="44" role="presentation">
+  <defs><path id="p" d="M 60 24 C 340 4 860 44 1140 24"/></defs>
+  <use href="#p" xlink:href="#p" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" stroke="#E5A9B7" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>
+  <!-- start: where it was lost -->
+  <circle cx="40" cy="24" r="11" fill="#FDEFD9" stroke="#C45B72" stroke-width="2.5"/>
+  <circle cx="40" cy="24" r="4" fill="#C45B72"/>
+  <!-- end: where it is found -->
+  <circle cx="1160" cy="24" r="0" fill="none" stroke="#25834A" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="11;11;11;28" keyTimes="0;0.8;0.86;1" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;0.7;0" keyTimes="0;0.8;0.86;1" dur="6s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="1160" cy="24" r="12" fill="#E3F4E7" stroke="#25834A" stroke-width="2.5"/>
+  <path d="M1154 24 l4.5 4.5 l8 -9" fill="none" stroke="#25834A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the item travelling home -->
+  <circle r="7" fill="#C45B72"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear"><mpath href="#p" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#p"/></animateMotion></circle>
+  <circle r="13" fill="#C45B72" opacity="0.25"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear"><mpath href="#p" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#p"/></animateMotion></circle>
+</svg>
