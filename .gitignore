@@ -1,15 +1,39 @@
+
+# Android Studio
+.idea/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+
+# Gradle
+.gradle/
+**/build/
 local.properties
+
+# Native build files
+.cxx/
+.externalNativeBuild/
+
+# Android captures
+captures/
+
+# Signing credentials
+*.jks
+*.keystore
+keystore.properties
+
+# Environment and local secrets
+.env
+.env.*
+secrets.properties
+
+# Firebase local files and debug logs
+.firebase/
+firebase-debug.log
+ui-debug.log
+
+# Google Cloud service account credentials
+*-service-account.json
+service-account*.json
+
+# Operating system files
+.DS_Store
+Thumbs.db

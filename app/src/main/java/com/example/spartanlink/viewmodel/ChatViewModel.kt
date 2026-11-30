@@ -44,10 +44,16 @@ class ChatViewModel(
     var isConfirmingHandover by mutableStateOf(false)
         private set
 
+    var isReleasingItem by mutableStateOf(false)
+        private set
+
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
     var handoverMessage by mutableStateOf<String?>(null)
+        private set
+
+    var releaseMessage by mutableStateOf<String?>(null)
         private set
 
     private var chatsJob: Job? = null
@@ -296,12 +302,58 @@ class ChatViewModel(
         }
     }
 
+    fun releaseClaimedItem() {
+        val chatId = activeChatId ?: return
+
+        if (isReleasingItem) return
+
+        viewModelScope.launch {
+            isReleasingItem = true
+            errorMessage = null
+            releaseMessage = null
+
+            try {
+                repository.releaseClaimedItem(chatId)
+
+                releaseMessage =
+                    "Item successfully released. It is now available for other users to claim."
+
+                activeChat = repository.getChat(chatId)
+
+                observeChats()
+
+                android.util.Log.i(
+                    "ChatViewModel",
+                    "Item successfully released. chatId=$chatId"
+                )
+
+            } catch (e: Exception) {
+                errorMessage = friendlyFirestoreMessage(
+                    e,
+                    "Failed to release the claimed item."
+                )
+
+                android.util.Log.e(
+                    "ChatViewModel",
+                    "Item release failed",
+                    e
+                )
+            } finally {
+                isReleasingItem = false
+            }
+        }
+    }
+
     fun clearError() {
         errorMessage = null
     }
 
     fun clearHandoverMessage() {
         handoverMessage = null
+    }
+
+    fun clearReleaseMessage() {
+        releaseMessage = null
     }
 
     fun clearMessages() {
@@ -313,6 +365,7 @@ class ChatViewModel(
         activeChatId = null
         errorMessage = null
         handoverMessage = null
+        releaseMessage = null
     }
 
     fun clearChats() {

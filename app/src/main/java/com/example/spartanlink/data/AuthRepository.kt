@@ -93,36 +93,21 @@ class AuthRepository {
             .get()
             .await()
 
-        val claimsSnapshot = firestore.collection("claims")
-            .whereEqualTo("itemOwnerId", userId)
-            .get()
-            .await()
-
-        val claimedItemIds = claimsSnapshot.documents
-            .mapNotNull { it.getString("itemId") }
-            .toSet()
-
+        // Preserve only items with a completed handover.
         val itemsToDelete = mutableListOf<DocumentSnapshot>()
         val itemsToPreserve = mutableListOf<DocumentSnapshot>()
 
         for (item in itemsSnapshot.documents) {
-            val itemId = item.id
 
             val status = item.getString("status")
                 ?.trim()
                 ?.lowercase()
 
-            val claimedBy = item.getString("claimedBy")
-                ?.trim()
-                .orEmpty()
-
-            val hasClaim = itemId in claimedItemIds
-            val isAvailable = status == "available"
-            val hasNoClaimant = claimedBy.isBlank()
-
-            if (hasClaim || !isAvailable || !hasNoClaimant) {
+            if (status == "returned") {
+                // Keep completed handover records.
                 itemsToPreserve.add(item)
             } else {
+                // Delete items without a completed handover.
                 itemsToDelete.add(item)
             }
         }
@@ -137,6 +122,7 @@ class AuthRepository {
             ?: "User"
 
         try {
+            // Delete items without completed handovers.
             itemsToDelete.chunked(450).forEach { chunk ->
                 val batch = firestore.batch()
 
@@ -147,6 +133,7 @@ class AuthRepository {
                 batch.commit().await()
             }
 
+            // Preserve returned items and mark their owner as deleted.
             itemsToPreserve.chunked(450).forEach { chunk ->
                 val batch = firestore.batch()
 
@@ -179,9 +166,12 @@ class AuthRepository {
 
             profileBatch.commit().await()
 
+            // Delete the Firebase Authentication account last.
             user.delete().await()
 
         } catch (e: Exception) {
+
+            // Restore original item documents if deletion fails.
             try {
                 itemsSnapshot.documents.chunked(450).forEach { chunk ->
                     val rollbackBatch = firestore.batch()
@@ -200,6 +190,7 @@ class AuthRepository {
                     rollbackBatch.commit().await()
                 }
 
+                // Restore the original profiles.
                 val rollbackBatch = firestore.batch()
 
                 if (privateSnapshot.exists()) {

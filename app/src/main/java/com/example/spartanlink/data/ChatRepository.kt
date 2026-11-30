@@ -608,6 +608,156 @@ class ChatRepository(
         }
     }
 
+    /**
+     * Releases a claimed Found item when its claimant has deleted their account.
+     *
+     * The finder may release the item even if they already confirmed the handover.
+     * The only handover restriction is that it must not be Completed.
+     *
+     * The claim, chat, and messages are intentionally preserved.
+     */
+    suspend fun releaseClaimedItem(chatId: String) {
+        val currentUserId = auth.currentUser?.uid
+            ?: throw Exception("Please log in to release this item.")
+
+        require(chatId.isNotBlank()) {
+            "Chat ID cannot be empty."
+        }
+
+        val chatDocument = chatsCollection.document(chatId)
+        val itemsCollection = firestore.collection("items")
+        val claimsCollection = firestore.collection("claims")
+        val profilesCollection = firestore.collection("publicProfiles")
+
+        firestore.runTransaction { transaction ->
+
+
+            val chatSnapshot = transaction.get(chatDocument)
+
+            val chat = chatSnapshot.toObject(Chat::class.java)
+                ?: throw Exception("Conversation not found.")
+
+
+            require(currentUserId == chat.finderId) {
+                "Only the finder can release this claimed item."
+            }
+
+            require(chat.chatType == Chat.CLAIM_CHAT) {
+                "Only claimed Found items can be released."
+            }
+
+            require(chat.itemId.isNotBlank() && chat.claimId.isNotBlank()) {
+                "Item or claim information is missing."
+            }
+
+            require(chat.ownerId.isNotBlank()) {
+                "Claimant information is missing."
+            }
+
+            require(chatId == "claim_${chat.claimId}") {
+                "This conversation does not match the claim."
+            }
+
+
+            require(chat.handoverStatus != Chat.HANDOVER_COMPLETED) {
+                "This handover has already been completed. The item cannot be released."
+            }
+
+
+            val itemDocument = itemsCollection.document(chat.itemId)
+            val claimDocument = claimsCollection.document(chat.claimId)
+
+            val itemSnapshot = transaction.get(itemDocument)
+            val claimSnapshot = transaction.get(claimDocument)
+
+            val item = itemSnapshot.toObject(Item::class.java)
+                ?: throw Exception("Item not found.")
+
+            val claim = claimSnapshot.toObject(Claim::class.java)
+                ?: throw Exception("Claim not found.")
+
+
+            val finderProfileDocument =
+                profilesCollection.document(chat.finderId)
+
+            val claimantProfileDocument =
+                profilesCollection.document(chat.ownerId)
+
+            val finderProfileSnapshot =
+                transaction.get(finderProfileDocument)
+
+            val claimantProfileSnapshot =
+                transaction.get(claimantProfileDocument)
+
+
+            require(finderProfileSnapshot.exists()) {
+                "Your account profile could not be verified."
+            }
+
+            require(finderProfileSnapshot.getBoolean("deleted") != true) {
+                "Your account is no longer active."
+            }
+
+
+            require(claimantProfileSnapshot.exists()) {
+                "The claimant's account status could not be verified."
+            }
+
+            require(claimantProfileSnapshot.getBoolean("deleted") == true) {
+                "The claimant's account is still active. This item cannot be released."
+            }
+
+
+            require(claim.itemId == chat.itemId) {
+                "Claim item does not match this conversation."
+            }
+
+            require(claim.itemOwnerId == chat.finderId) {
+                "Claim finder does not match this conversation."
+            }
+
+            require(claim.claimantId == chat.ownerId) {
+                "Claimant does not match this conversation."
+            }
+
+            require(claim.status == Claim.APPROVED) {
+                "Only approved claims can be released."
+            }
+
+
+            require(item.userId == chat.finderId) {
+                "You are not the owner of this item."
+            }
+
+            require(item.itemType == Item.FOUND) {
+                "Only Found items can be released."
+            }
+
+            require(item.status == Item.CLAIMED) {
+                "This item is no longer in the Claimed status."
+            }
+
+            require(item.claimedBy == chat.ownerId) {
+                "This item is not reserved for this claimant."
+            }
+
+            transaction.update(
+                itemDocument,
+                mapOf(
+                    "status" to Item.AVAILABLE,
+                    "claimedBy" to null
+                )
+            )
+
+            true
+        }.await()
+
+        Log.i(
+            "ChatRepository",
+            "Claimed item released successfully. chatId=$chatId, finderId=$currentUserId"
+        )
+    }
+
     suspend fun confirmHandover(chatId: String): Boolean {
         val currentUserId = auth.currentUser?.uid
             ?: throw Exception("Please log in to confirm the handover.")
